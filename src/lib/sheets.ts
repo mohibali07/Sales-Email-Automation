@@ -259,6 +259,31 @@ export class SharedSheetsClient {
 
   async ensureHelperColumns(tabName: string): Promise<void> {
     await withSheetsRetry(async () => {
+      const meta = await this.sheetsApi.spreadsheets.get({
+        spreadsheetId: this.spreadsheetId,
+        fields: "sheets.properties(sheetId,title,gridProperties.columnCount)",
+      });
+      const sheetProps = (meta.data.sheets || []).find(
+        (s) => s.properties?.title === tabName
+      )?.properties;
+      const currentCols = sheetProps?.gridProperties?.columnCount ?? 26;
+      if (sheetProps?.sheetId !== undefined && sheetProps.sheetId !== null && currentCols < 28) {
+        await this.sheetsApi.spreadsheets.batchUpdate({
+          spreadsheetId: this.spreadsheetId,
+          requestBody: {
+            requests: [
+              {
+                appendDimension: {
+                  sheetId: sheetProps.sheetId,
+                  dimension: "COLUMNS",
+                  length: 28 - currentCols,
+                },
+              },
+            ],
+          },
+        });
+      }
+
       const range = `${escapeSheetTitle(tabName)}!A1:AB1`;
       const res = await this.sheetsApi.spreadsheets.values.get({
         spreadsheetId: this.spreadsheetId,
