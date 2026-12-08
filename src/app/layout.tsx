@@ -1,9 +1,18 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-jakarta",
+});
+
+const mono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-mono",
+});
 
 export const metadata: Metadata = {
   title: "Techmire Outreach — UK Schools",
@@ -12,8 +21,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`dark ${inter.variable} ${mono.variable}`}>
-      <body suppressHydrationWarning className="min-h-screen font-sans antialiased selection:bg-sky-500/30 selection:text-sky-100">
+    <html lang="en" suppressHydrationWarning className={`${jakarta.variable} ${mono.variable}`}>
+      <body
+        suppressHydrationWarning
+        className="min-h-screen font-sans antialiased text-slate-900 selection:bg-slate-900/15"
+      >
         {children}
       </body>
     </html>

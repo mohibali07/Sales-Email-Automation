@@ -1,16 +1,64 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
 }
 
 body {
-  background-color: #09090b;
-  color: #f4f4f5;
+  min-height: 100vh;
+  background-color: #edf2f5;
+  background-image:
+    radial-gradient(ellipse 85% 50% at 25% -15%, rgba(84, 112, 134, 0.48), transparent 70%),
+    radial-gradient(ellipse 75% 45% at 88% -10%, rgba(114, 142, 164, 0.38), transparent 70%),
+    linear-gradient(180deg, #8fa5b5 0%, #c8d6df 24%, #e8eff3 55%, #f5f8fa 100%);
+  background-attachment: fixed;
+  color: #0f172a;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.frosted-card {
+  background: rgba(255, 255, 255, 0.64);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.9) inset,
+    0 12px 32px -14px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(22px);
+}
+
+.frosted-sidebar {
+  background: rgba(248, 250, 252, 0.74);
+  border-right: 1px solid rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(26px);
 }
 
 .scroller::-webkit-scrollbar {
@@ -23,12 +71,12 @@ body {
 }
 
 .scroller::-webkit-scrollbar-thumb {
-  background: rgba(161, 161, 170, 0.2);
+  background: rgba(100, 116, 139, 0.22);
   border-radius: 9999px;
 }
 
 .scroller::-webkit-scrollbar-thumb:hover {
-  background: rgba(161, 161, 170, 0.36);
+  background: rgba(100, 116, 139, 0.38);
 }
 
 @keyframes slideInRight {

@@ -6,6 +6,7 @@ import {
   Activity,
   AlertTriangle,
   BarChart3,
+  BookOpen,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -37,8 +38,9 @@ import {
 import type { PublicUser } from "@/lib/db";
 import type { JobCommand, JobLogEntry, JobStatus } from "@/lib/jobs";
 import type { UkClockPayload } from "@/lib/mailer";
+import { FrostedSelect, FrostedSwitch } from "./FrostedControls";
 
-type SectionId = "overview" | "drafts" | "inbox" | "activity" | "settings" | "admin";
+type SectionId = "overview" | "drafts" | "inbox" | "activity" | "settings" | "admin" | "guide";
 
 interface DraftItem {
   row_number: number;
@@ -274,7 +276,7 @@ export default function DashboardClient({
     return () => clearInterval(t);
   }, []);
 
-  // Keyboard shortcuts: Esc closes drawer, "/" focuses search in Drafts
+  // Keyboard shortcuts
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape" && editingDraft) {
@@ -293,7 +295,7 @@ export default function DashboardClient({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeSection, editingDraft]);
 
-  // SSE stream for per-user job logs
+  // SSE stream
   useEffect(() => {
     const sse = new EventSource("/api/jobs/stream");
     sse.addEventListener("status", (ev) => {
@@ -318,7 +320,6 @@ export default function DashboardClient({
     }
   }, [logs, terminalOpen]);
 
-  // Periodic UK working-hours status poll
   useEffect(() => {
     const timer = setInterval(async () => {
       try {
@@ -567,56 +568,92 @@ export default function DashboardClient({
     ...(user.role === "admin"
       ? [{ id: "admin" as SectionId, label: "Team", icon: <Users className="h-4 w-4" /> }]
       : []),
+    { id: "guide", label: "Guide", icon: <BookOpen className="h-4 w-4" /> },
   ];
 
+  const inputCls =
+    "w-full rounded-xl border border-slate-200/90 bg-white/80 px-3 py-2 text-xs text-slate-900 placeholder-slate-400 transition focus:border-slate-400 focus:bg-white focus:outline-none";
+
   return (
-    <div className="min-h-screen flex bg-[#09090b] text-zinc-100">
+    <div className="min-h-screen flex text-slate-900">
       {/* Toast */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs font-medium shadow-2xl animate-slide-in ${
+          className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-full border px-4 py-2.5 text-xs font-medium shadow-xl backdrop-blur-xl animate-slide-in ${
             toast.type === "error"
-              ? "border-rose-500/40 bg-zinc-900 text-rose-300"
+              ? "border-rose-200 bg-rose-50/95 text-rose-800"
               : toast.type === "success"
-              ? "border-emerald-500/40 bg-zinc-900 text-emerald-300"
-              : "border-zinc-700 bg-zinc-900 text-zinc-200"
+              ? "border-emerald-200 bg-white/95 text-emerald-800"
+              : "border-white/80 bg-[#182430] text-white"
           }`}
         >
           {toast.type === "error" ? (
-            <XCircle className="h-4 w-4 text-rose-400 shrink-0" />
+            <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
           ) : (
-            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+            <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
           )}
           <span>{toast.message}</span>
         </div>
       )}
 
-      {/* Left Sidebar */}
+      {/* Frosted Left Sidebar */}
       <aside
         className={`${
-          sidebarCollapsed ? "w-[60px]" : "w-56"
-        } shrink-0 border-r border-zinc-800/80 bg-[#0c0c0f] flex flex-col transition-all duration-150`}
+          sidebarCollapsed ? "w-[68px]" : "w-60"
+        } shrink-0 frosted-sidebar flex flex-col transition-all duration-200`}
       >
-        <div className="h-14 flex items-center justify-between px-3.5 border-b border-zinc-800/80">
+        <div className="h-16 flex items-center justify-between px-4">
           {!sidebarCollapsed && (
-            <div className="flex items-center gap-2">
-              <div className="h-6 w-6 rounded-md bg-zinc-100 text-zinc-950 flex items-center justify-center">
+            <div className="flex items-center gap-2.5">
+              <div className="h-7 w-7 rounded-xl bg-[#182430] text-white flex items-center justify-center shadow-sm">
                 <Mail className="h-3.5 w-3.5" />
               </div>
-              <span className="text-xs font-semibold tracking-tight text-zinc-100">Techmire</span>
+              <span className="text-xs font-semibold tracking-tight text-slate-900">
+                Techmire Outreach
+              </span>
             </div>
           )}
           <button
             type="button"
             onClick={() => setSidebarCollapsed((v) => !v)}
-            className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-800/70 hover:text-zinc-200 transition"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-white/70 hover:text-slate-900 transition"
             title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
           </button>
         </div>
 
-        <nav className="flex-1 p-2 space-y-0.5">
+        {/* Quick 2-tile switcher like the reference */}
+        {!sidebarCollapsed && (
+          <div className="px-3 pb-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveSection("overview")}
+              className={`outline-none focus:outline-none flex flex-col items-center justify-center gap-1 rounded-2xl py-2.5 text-[11px] font-medium transition ${
+                activeSection === "overview"
+                  ? "bg-white/95 text-slate-900 shadow-sm border border-white"
+                  : "bg-white/40 text-slate-600 hover:bg-white/75 border border-white/50"
+              }`}
+            >
+              <LayoutDashboard className="h-4 w-4" />
+              <span>Workspace</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSection("drafts")}
+              className={`outline-none focus:outline-none flex flex-col items-center justify-center gap-1 rounded-2xl py-2.5 text-[11px] font-medium transition ${
+                activeSection === "drafts"
+                  ? "bg-white/95 text-slate-900 shadow-sm border border-white"
+                  : "bg-white/40 text-slate-600 hover:bg-white/75 border border-white/50"
+              }`}
+            >
+              <FileEdit className="h-4 w-4" />
+              <span>Drafts</span>
+            </button>
+          </div>
+        )}
+
+        <nav className="flex-1 px-2.5 py-2 space-y-1">
           {navItems.map((item) => {
             const active = activeSection === item.id;
             return (
@@ -624,19 +661,19 @@ export default function DashboardClient({
                 key={item.id}
                 type="button"
                 onClick={() => setActiveSection(item.id)}
-                className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                className={`outline-none focus:outline-none w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-medium transition ${
                   active
-                    ? "bg-zinc-800/90 text-zinc-100"
-                    : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
+                    ? "bg-white/90 text-slate-900 shadow-xs"
+                    : "text-slate-600 hover:bg-white/55 hover:text-slate-900"
                 }`}
                 title={item.label}
               >
                 <span className="flex items-center gap-2.5 truncate">
-                  <span className={active ? "text-zinc-100" : "text-zinc-500"}>{item.icon}</span>
+                  <span className={active ? "text-[#182430]" : "text-slate-500"}>{item.icon}</span>
                   {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                 </span>
                 {!sidebarCollapsed && item.badge !== undefined && item.badge > 0 && (
-                  <span className="rounded-md bg-zinc-950 border border-zinc-800 px-1.5 py-0.5 text-[10px] tabular-nums text-zinc-400">
+                  <span className="rounded-full bg-[#182430] px-2 py-0.5 text-[10px] font-medium tabular-nums text-white">
                     {item.badge}
                   </span>
                 )}
@@ -645,20 +682,22 @@ export default function DashboardClient({
           })}
         </nav>
 
-        <div className="p-2.5 border-t border-zinc-800/80 space-y-2">
+        <div className="p-3 border-t border-white/60 space-y-2.5">
           {!sidebarCollapsed && (
-            <div className="rounded-lg bg-zinc-900/70 border border-zinc-800/80 px-2.5 py-2">
+            <div className="rounded-2xl bg-white/65 border border-white/80 p-3 shadow-xs">
               <div className="flex items-center justify-between gap-1">
-                <span className="text-xs font-medium text-zinc-100 truncate">{user.display_name}</span>
-                <span className="text-[10px] text-zinc-500 uppercase">{user.role}</span>
+                <span className="text-xs font-semibold text-slate-900 truncate">{user.display_name}</span>
+                <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-medium text-slate-700 uppercase">
+                  {user.role}
+                </span>
               </div>
-              <div className="mt-0.5 text-[11px] text-zinc-500 truncate">{user.assigned_tab}</div>
+              <div className="mt-1 text-[11px] text-slate-500 truncate">{user.assigned_tab}</div>
             </div>
           )}
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-500 hover:bg-zinc-900 hover:text-zinc-200 transition"
+            className="w-full flex items-center justify-center gap-2 rounded-full bg-[#182430] px-3 py-2 text-xs font-medium text-white shadow-sm hover:bg-[#233446] transition"
             title="Sign Out"
           >
             <LogOut className="h-3.5 w-3.5" />
@@ -669,35 +708,21 @@ export default function DashboardClient({
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
-        <header className="h-14 sticky top-0 z-20 border-b border-zinc-800/80 bg-[#09090b]/85 backdrop-blur-md px-6 flex items-center justify-between gap-4">
+        {/* Frosted Top Bar */}
+        <header className="h-16 sticky top-0 z-20 px-6 flex items-center justify-between gap-4 backdrop-blur-md">
           <div className="flex items-center gap-3 text-xs">
-            <div className="flex items-center gap-2 text-zinc-300 tabular-nums">
-              <span className={`h-1.5 w-1.5 rounded-full ${clock?.withinHours ? "bg-emerald-400" : "bg-amber-400"}`} />
-              <Clock className="h-3.5 w-3.5 text-zinc-500" />
-              <span>{liveUkStr || clock?.timeStr || "—"}</span>
-              <span className="hidden sm:inline text-zinc-600">·</span>
-              <span className={`hidden sm:inline ${clock?.withinHours ? "text-emerald-400" : "text-amber-400"}`}>
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/75 border border-white/90 px-3.5 py-1.5 text-slate-700 shadow-xs tabular-nums">
+              <span className={`h-2 w-2 rounded-full ${clock?.withinHours ? "bg-emerald-500" : "bg-amber-500"}`} />
+              <Clock className="h-3.5 w-3.5 text-slate-500" />
+              <span className="font-medium">{liveUkStr || clock?.timeStr || "—"}</span>
+              <span className="hidden sm:inline text-slate-300">|</span>
+              <span className={`hidden sm:inline font-medium ${clock?.withinHours ? "text-emerald-700" : "text-amber-700"}`}>
                 {clock?.withinHours ? "UK Hours" : "After Hours"}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {/* Segmented Mode Switch */}
-            <button
-              type="button"
-              disabled={job.running}
-              onClick={handleToggleDryRun}
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium transition hover:border-zinc-700 disabled:opacity-40"
-              title="Toggle Dry Run vs Live SMTP"
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${user.dry_run ? "bg-amber-400" : "bg-emerald-400"}`} />
-              <span className={user.dry_run ? "text-amber-300" : "text-emerald-300"}>
-                {user.dry_run ? "Dry Run" : "Live SMTP"}
-              </span>
-            </button>
-
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               disabled={refreshing}
@@ -705,82 +730,103 @@ export default function DashboardClient({
                 void loadDashboard(true);
                 void loadActivity();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:border-zinc-700 hover:text-white transition disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/75 border border-white/90 px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-xs hover:bg-white transition disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
               <span>Refresh</span>
             </button>
+
+            <button
+              type="button"
+              disabled={job.running}
+              onClick={handleToggleDryRun}
+              className="inline-flex items-center gap-2 rounded-full bg-[#182430] px-4 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-[#233446] transition disabled:opacity-40"
+              title="Toggle Dry Run vs Live SMTP"
+            >
+              <span className={`h-2 w-2 rounded-full ${user.dry_run ? "bg-amber-400" : "bg-emerald-400"}`} />
+              <span>{user.dry_run ? "Dry Run Mode" : "Live SMTP"}</span>
+            </button>
           </div>
         </header>
 
-        <main className="flex-1 p-6 max-w-6xl w-full mx-auto space-y-6">
+        <main className="flex-1 px-6 pb-8 pt-1 w-full space-y-5">
           {/* OVERVIEW SECTION */}
           {activeSection === "overview" && (
             <>
-              {/* 4 Focused Primary Metric Cards */}
-              <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="flex flex-wrap items-end justify-between gap-2 px-1">
+                <div>
+                  <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+                    Outreach Overview
+                  </h1>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    {user.assigned_tab} · {kpis ? `${kpis.total_rows.toLocaleString()} leads in tab` : "Loading sheet..."}
+                  </p>
+                </div>
+              </div>
+              {/* 4 Frosted KPI Cards */}
+              <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {loadingDash || !kpis ? (
                   Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className="h-24 rounded-xl border border-zinc-800/80 bg-[#111114] animate-pulse" />
+                    <div key={i} className="h-28 rounded-2xl frosted-card animate-pulse" />
                   ))
                 ) : (
                   <>
                     <button
                       type="button"
                       onClick={() => setActiveSection("drafts")}
-                      className="text-left rounded-xl border border-zinc-800/80 bg-[#111114] p-4 transition hover:border-zinc-700"
+                      className="text-left frosted-card rounded-2xl p-5 transition hover:bg-white/85"
                     >
-                      <div className="flex items-center justify-between text-xs text-zinc-400">
+                      <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                         <span>Ready Drafts</span>
-                        <FileEdit className="h-3.5 w-3.5 text-zinc-500" />
+                        <FileEdit className="h-4 w-4 text-slate-400" />
                       </div>
-                      <div className="mt-2 text-2xl font-semibold tracking-tight text-zinc-100 tabular-nums">
+                      <div className="mt-2.5 text-3xl font-medium tracking-tight text-slate-900 tabular-nums">
                         {kpis.researched_ready}
                       </div>
-                      <div className="mt-1 text-[11px] text-zinc-500 tabular-nums">
-                        {kpis.pending} pending · {kpis.total_rows} total rows
+                      <div className="mt-1.5 text-[11px] text-slate-500 tabular-nums">
+                        {kpis.pending} pending · {kpis.total_rows} total
                       </div>
                     </button>
 
-                    <div className="rounded-xl border border-zinc-800/80 bg-[#111114] p-4">
-                      <div className="flex items-center justify-between text-xs text-zinc-400">
+                    <div className="frosted-card rounded-2xl p-5">
+                      <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                         <span>Outreach Sent</span>
-                        <Send className="h-3.5 w-3.5 text-zinc-500" />
+                        <Send className="h-4 w-4 text-slate-400" />
                       </div>
-                      <div className="mt-2 text-2xl font-semibold tracking-tight text-zinc-100 tabular-nums">
+                      <div className="mt-2.5 text-3xl font-medium tracking-tight text-slate-900 tabular-nums">
                         {kpis.sent}
                       </div>
-                      <div className="mt-1 text-[11px] text-zinc-500 tabular-nums">
+                      <div className="mt-1.5 text-[11px] text-slate-500 tabular-nums">
                         {kpis.followup1 + kpis.followup2} follow-ups sent
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-zinc-800/80 bg-[#111114] p-4">
-                      <div className="flex items-center justify-between text-xs text-zinc-400">
+                    <div className="frosted-card rounded-2xl p-5">
+                      <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                         <span>Follow-Ups Due</span>
-                        <Clock className="h-3.5 w-3.5 text-amber-400/80" />
+                        <Clock className="h-4 w-4 text-amber-500" />
                       </div>
-                      <div className="mt-2 text-2xl font-semibold tracking-tight text-amber-300 tabular-nums">
+                      <div className="mt-2.5 text-3xl font-medium tracking-tight text-slate-900 tabular-nums">
                         {kpis.due_today}
                       </div>
-                      <div className="mt-1 text-[11px] text-zinc-500">
-                        Day 5 &amp; Day 12 threaded queue
+                      <div className="mt-1.5 text-[11px] text-slate-500">
+                        Day 5 &amp; Day 12 queue
                       </div>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => setActiveSection("inbox")}
-                      className="text-left rounded-xl border border-zinc-800/80 bg-[#111114] p-4 transition hover:border-zinc-700"
+                      className="text-left frosted-card rounded-2xl p-5 transition hover:bg-white/85"
                     >
-                      <div className="flex items-center justify-between text-xs text-zinc-400">
+                      <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                         <span>Replies</span>
-                        <Inbox className="h-3.5 w-3.5 text-emerald-400/80" />
+                        <Inbox className="h-4 w-4 text-emerald-600" />
                       </div>
-                      <div className="mt-2 text-2xl font-semibold tracking-tight text-emerald-400 tabular-nums">
+                      <div className="mt-2.5 text-3xl font-medium tracking-tight text-slate-900 tabular-nums">
                         {kpis.replied}
                       </div>
-                      <div className="mt-1 text-[11px] text-zinc-500 tabular-nums">
+                      <div className="mt-1.5 text-[11px] text-slate-500 tabular-nums">
                         {kpis.opt_out} opt-out · {kpis.bounced} bounced
                       </div>
                     </button>
@@ -788,64 +834,76 @@ export default function DashboardClient({
                 )}
               </section>
 
-              {/* Dynamic Action Bar + Live Terminal */}
-              <section className="rounded-xl border border-zinc-800/80 bg-[#111114] p-4 space-y-4">
+              {/* Action Bar + Frosted Live Console */}
+              <section className="frosted-card rounded-3xl p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  {/* Batch Size Presets & Force Toggle */}
                   <div className="flex flex-wrap items-center gap-3">
-                    <div className="inline-flex items-center rounded-lg border border-zinc-800 bg-zinc-950 p-0.5 text-xs">
+                    <div className="inline-flex items-center rounded-full bg-white/80 border border-slate-200/80 p-1 text-xs shadow-2xs">
                       {[5, 15, 30].map((preset) => (
                         <button
                           key={preset}
                           type="button"
                           onClick={() => setBatchLimit(preset)}
-                          className={`rounded-md px-2 py-1 text-[11px] font-medium tabular-nums transition ${
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-medium tabular-nums transition ${
                             batchLimit === preset
-                              ? "bg-zinc-800 text-zinc-100"
-                              : "text-zinc-500 hover:text-zinc-300"
+                              ? "bg-[#182430] text-white"
+                              : "text-slate-600 hover:text-slate-900"
                           }`}
                         >
                           {preset}
                         </button>
                       ))}
-                      <input
-                        type="number"
-                        min={1}
-                        max={200}
-                        value={batchLimit}
-                        onChange={(e) => setBatchLimit(Number(e.target.value) || 15)}
-                        className="w-12 bg-transparent px-1.5 py-1 text-center text-[11px] font-medium text-zinc-200 tabular-nums focus:outline-none border-l border-zinc-800 ml-0.5"
-                        title="Custom batch size"
-                      />
+                      <div className="inline-flex items-center border-l border-slate-200 ml-1 pl-1.5 gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setBatchLimit((v) => Math.max(1, v - 1))}
+                          className="h-6 w-6 rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900 flex items-center justify-center text-xs font-medium"
+                          title="Decrease batch"
+                        >
+                          −
+                        </button>
+                        <input
+                          type="number"
+                          min={1}
+                          max={200}
+                          value={batchLimit}
+                          onChange={(e) => setBatchLimit(Math.max(1, Math.min(200, Number(e.target.value) || 15)))}
+                          className="w-9 bg-transparent py-1 text-center text-[11px] font-semibold text-slate-800 tabular-nums focus:outline-none"
+                          title="Custom batch size"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setBatchLimit((v) => Math.min(200, v + 1))}
+                          className="h-6 w-6 rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900 flex items-center justify-center text-xs font-medium"
+                          title="Increase batch"
+                        >
+                          +
+                        </button>
+                      </div>
                     </div>
 
-                    <label className="inline-flex items-center gap-2 text-xs text-zinc-400 cursor-pointer select-none hover:text-zinc-200">
-                      <input
-                        type="checkbox"
-                        checked={forceHours}
-                        onChange={(e) => setForceHours(e.target.checked)}
-                        className="rounded border-zinc-700 bg-zinc-950 text-zinc-100"
-                      />
-                      <span>Override UK hours</span>
-                    </label>
+                    <FrostedSwitch
+                      checked={forceHours}
+                      onChange={setForceHours}
+                      label="Override UK hours"
+                    />
                   </div>
 
-                  {/* Primary Action Buttons */}
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       disabled={job.running}
                       onClick={() => handleStartJob("RESEARCH")}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 px-3 py-1.5 text-xs font-medium text-zinc-100 hover:bg-zinc-800 disabled:opacity-40 transition"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white/85 border border-white px-3.5 py-2 text-xs font-medium text-slate-800 shadow-xs hover:bg-white disabled:opacity-40 transition"
                     >
-                      <Search className="h-3.5 w-3.5 text-zinc-400" />
+                      <Search className="h-3.5 w-3.5 text-slate-500" />
                       Research
                     </button>
                     <button
                       type="button"
                       disabled={job.running}
                       onClick={() => handleStartJob("SEND")}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-950 hover:bg-white disabled:opacity-40 transition"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#182430] px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-[#223344] disabled:opacity-40 transition"
                     >
                       <Send className="h-3.5 w-3.5" />
                       Send Email 1
@@ -854,25 +912,25 @@ export default function DashboardClient({
                       type="button"
                       disabled={job.running}
                       onClick={() => handleStartJob("FOLLOWUP")}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 px-3 py-1.5 text-xs font-medium text-zinc-100 hover:bg-zinc-800 disabled:opacity-40 transition"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white/85 border border-white px-3.5 py-2 text-xs font-medium text-slate-800 shadow-xs hover:bg-white disabled:opacity-40 transition"
                     >
-                      <Reply className="h-3.5 w-3.5 text-zinc-400" />
+                      <Reply className="h-3.5 w-3.5 text-slate-500" />
                       Follow-Ups
                     </button>
                     <button
                       type="button"
                       disabled={job.running}
                       onClick={() => handleStartJob("CHECK")}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 px-3 py-1.5 text-xs font-medium text-zinc-100 hover:bg-zinc-800 disabled:opacity-40 transition"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white/85 border border-white px-3.5 py-2 text-xs font-medium text-slate-800 shadow-xs hover:bg-white disabled:opacity-40 transition"
                     >
-                      <Inbox className="h-3.5 w-3.5 text-zinc-400" />
+                      <Inbox className="h-3.5 w-3.5 text-slate-500" />
                       Check Inbox
                     </button>
                     {job.running && (
                       <button
                         type="button"
                         onClick={handleStopJob}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/25 transition"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm hover:bg-rose-500 transition"
                       >
                         <Square className="h-3 w-3 fill-current" />
                         Stop
@@ -881,63 +939,63 @@ export default function DashboardClient({
                   </div>
                 </div>
 
-                {/* Collapsible Console */}
-                <div className="rounded-lg border border-zinc-800/90 bg-[#09090b] overflow-hidden">
-                  <div className="flex items-center justify-between border-b border-zinc-800/80 px-3.5 py-2 text-xs">
+                {/* Soft Frosted Console */}
+                <div className="rounded-2xl border border-white/80 bg-slate-900/[0.045] text-slate-800 overflow-hidden">
+                  <div className="flex items-center justify-between border-b border-slate-200/70 bg-white/40 px-4 py-2.5 text-xs">
                     <button
                       type="button"
                       onClick={() => setTerminalOpen((v) => !v)}
-                      className="flex items-center gap-2 text-zinc-300 hover:text-white min-w-0"
+                      className="outline-none focus:outline-none flex items-center gap-2 text-slate-700 hover:text-slate-950 min-w-0"
                     >
-                      <span className={`h-2 w-2 rounded-full shrink-0 ${job.running ? "bg-emerald-400 animate-pulse" : "bg-zinc-600"}`} />
-                      <Terminal className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
-                      <span className="font-medium truncate">
+                      <span className={`h-2 w-2 rounded-full shrink-0 ${job.running ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
+                      <Terminal className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                      <span className="font-semibold truncate">
                         {job.running
                           ? `Running ${job.command}`
                           : job.command
                           ? `Last: ${job.command} (exit ${job.exitCode ?? 0})`
-                          : "Console"}
+                          : "Live Console"}
                       </span>
                       {!terminalOpen && latestLog && (
-                        <span className="hidden md:inline text-zinc-500 font-mono text-[11px] truncate max-w-md">
+                        <span className="hidden md:inline text-slate-500 font-mono text-[11px] truncate max-w-md">
                           — {latestLog.text}
                         </span>
                       )}
                       {terminalOpen ? (
-                        <ChevronUp className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+                        <ChevronUp className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                       ) : (
-                        <ChevronDown className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+                        <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                       )}
                     </button>
                     <button
                       type="button"
                       onClick={() => void fetch("/api/jobs/clear-logs", { method: "POST" })}
-                      className="text-[11px] text-zinc-500 hover:text-zinc-200 shrink-0"
+                      className="text-[11px] font-medium text-slate-500 hover:text-slate-900 shrink-0"
                     >
                       Clear
                     </button>
                   </div>
                   {terminalOpen && (
-                    <div className="scroller h-64 overflow-y-auto p-3.5 font-mono text-[11px] leading-relaxed space-y-0.5">
+                    <div className="scroller h-48 overflow-y-auto p-4 font-mono text-[11px] leading-relaxed space-y-0.5">
                       {logs.length === 0 ? (
-                        <div className="text-zinc-600">Ready. Select an action above to begin.</div>
+                        <div className="text-slate-500">Ready. Select an action above to begin.</div>
                       ) : (
                         logs.map((entry) => (
                           <div
                             key={entry.id}
                             className={
                               entry.kind === "error"
-                                ? "text-rose-400"
+                                ? "text-rose-700"
                                 : entry.kind === "warn"
-                                ? "text-amber-300"
+                                ? "text-amber-700"
                                 : entry.kind === "success"
-                                ? "text-emerald-400"
+                                ? "text-emerald-700"
                                 : entry.kind === "system" || entry.kind === "info"
-                                ? "text-zinc-200"
-                                : "text-zinc-400"
+                                ? "text-slate-900 font-medium"
+                                : "text-slate-600"
                             }
                           >
-                            <span className="text-zinc-600 mr-2">{entry.ts}</span>
+                            <span className="text-slate-400 mr-2">{entry.ts}</span>
                             {entry.text}
                           </div>
                         ))
@@ -947,23 +1005,110 @@ export default function DashboardClient({
                   )}
                 </div>
               </section>
+
+              {/* 2-Column Bento: Pipeline Breakdown + Up Next Drafts */}
+              <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="frosted-card rounded-3xl p-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-semibold text-slate-800">Pipeline Breakdown</h3>
+                    <span className="text-[11px] text-slate-500">{user.assigned_tab}</span>
+                  </div>
+                  {kpis ? (
+                    <div className="space-y-3">
+                      {[
+                        { label: "Pending Research", val: kpis.pending, color: "bg-slate-400" },
+                        { label: "Ready Drafts", val: kpis.researched_ready, color: "bg-[#182430]" },
+                        { label: "Sent (Step 1)", val: kpis.sent, color: "bg-sky-600" },
+                        { label: "Follow-Ups (FU1 + FU2)", val: kpis.followup1 + kpis.followup2, color: "bg-indigo-500" },
+                        { label: "Human Replies", val: kpis.replied, color: "bg-emerald-500" },
+                      ].map((row) => {
+                        const pct = kpis.total_rows > 0 ? Math.min(100, Math.round((row.val / kpis.total_rows) * 100)) : 0;
+                        return (
+                          <div key={row.label} className="space-y-1">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-slate-600">{row.label}</span>
+                              <span className="font-semibold text-slate-900 tabular-nums">{row.val.toLocaleString()}</span>
+                            </div>
+                            <div className="h-1.5 w-full rounded-full bg-slate-200/70 overflow-hidden">
+                              <div className={`h-full rounded-full ${row.color} transition-all duration-300`} style={{ width: `${Math.max(row.val > 0 ? 3 : 0, pct)}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="h-36 rounded-2xl bg-white/40 animate-pulse" />
+                  )}
+                </div>
+
+                <div className="frosted-card rounded-3xl p-5 flex flex-col justify-between space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-semibold text-slate-800">Up Next — Ready Drafts</h3>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection("drafts")}
+                      className="text-[11px] font-medium text-slate-600 hover:text-slate-950"
+                    >
+                      View all →
+                    </button>
+                  </div>
+                  {drafts.length === 0 ? (
+                    <div className="flex-1 flex flex-col items-center justify-center py-6 text-center space-y-3">
+                      <p className="text-xs text-slate-500 max-w-xs">
+                        No researched drafts queued yet. Run Research to scrape school websites and draft Email 1.
+                      </p>
+                      <button
+                        type="button"
+                        disabled={job.running}
+                        onClick={() => handleStartJob("RESEARCH")}
+                        className="rounded-full bg-[#182430] px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-[#233446] disabled:opacity-40"
+                      >
+                        Research Next {batchLimit} Leads
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {drafts.slice(0, 4).map((d) => (
+                        <button
+                          key={d.row_number}
+                          type="button"
+                          onClick={() => {
+                            setEditingDraft(d);
+                            setEditSubject(d.draft_subject);
+                            setEditBody(d.draft_body);
+                          }}
+                          className="w-full text-left flex items-center justify-between gap-3 rounded-2xl bg-white/65 border border-white px-3.5 py-2.5 hover:bg-white transition"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-medium text-slate-900 truncate">{d.school_name}</div>
+                            <div className="text-[11px] text-slate-500 truncate">{d.draft_subject}</div>
+                          </div>
+                          <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-medium text-slate-700">
+                            {d.recommended_offer || "Draft"}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </section>
             </>
           )}
 
           {/* LEADS & DRAFTS SECTION */}
           {activeSection === "drafts" && (
-            <section className="rounded-xl border border-zinc-800/80 bg-[#111114] overflow-hidden">
-              <div className="p-4 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
+            <section className="frosted-card rounded-3xl overflow-hidden">
+              <div className="p-5 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5">
                   {["ALL", "Website", "Gradewise AI", "IMS"].map((offer) => (
                     <button
                       key={offer}
                       type="button"
                       onClick={() => setOfferFilter(offer)}
-                      className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                      className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                         offerFilter === offer
-                          ? "bg-zinc-800 text-zinc-100"
-                          : "text-zinc-500 hover:text-zinc-300"
+                          ? "bg-[#182430] text-white"
+                          : "bg-white/60 text-slate-600 hover:bg-white"
                       }`}
                     >
                       {offer === "ALL" ? `All (${drafts.length})` : offer}
@@ -972,34 +1117,34 @@ export default function DashboardClient({
                 </div>
 
                 <div className="relative">
-                  <Search className="h-3.5 w-3.5 text-zinc-500 absolute left-3 top-2" />
+                  <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3.5 top-2.5" />
                   <input
                     ref={draftSearchRef}
                     type="search"
                     value={draftSearch}
                     onChange={(e) => setDraftSearch(e.target.value)}
                     placeholder="Filter drafts... (press /)"
-                    className="w-60 rounded-lg border border-zinc-800 bg-zinc-950 pl-8 pr-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-zinc-600 focus:outline-none"
+                    className="w-64 rounded-full border border-slate-200/90 bg-white/80 pl-9 pr-4 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="overflow-x-auto scroller max-h-[68vh]">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#0c0c0f] text-[11px] text-zinc-500 border-b border-zinc-800/80 sticky top-0">
+                  <thead className="bg-white/60 text-[11px] text-slate-500 border-b border-slate-200/70 sticky top-0 backdrop-blur-md">
                     <tr>
-                      <th className="px-4 py-2.5 font-medium">Row</th>
-                      <th className="px-4 py-2.5 font-medium">School</th>
-                      <th className="px-4 py-2.5 font-medium">Email</th>
-                      <th className="px-4 py-2.5 font-medium">Offer</th>
-                      <th className="px-4 py-2.5 font-medium">Subject</th>
-                      <th className="px-4 py-2.5 font-medium text-right">Edit</th>
+                      <th className="px-5 py-3 font-medium">Row</th>
+                      <th className="px-5 py-3 font-medium">School</th>
+                      <th className="px-5 py-3 font-medium">Email</th>
+                      <th className="px-5 py-3 font-medium">Offer</th>
+                      <th className="px-5 py-3 font-medium">Subject</th>
+                      <th className="px-5 py-3 font-medium text-right">Edit</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-800/60">
+                  <tbody className="divide-y divide-slate-200/60">
                     {filteredDrafts.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-4 py-12 text-center text-zinc-500">
+                        <td colSpan={6} className="px-5 py-12 text-center text-slate-500">
                           No researched drafts match your filter.
                         </td>
                       </tr>
@@ -1008,20 +1153,18 @@ export default function DashboardClient({
                         <tr
                           key={d.row_number}
                           onClick={() => openDraftAt(idx)}
-                          className="cursor-pointer hover:bg-zinc-900/70 transition"
+                          className="cursor-pointer hover:bg-white/60 transition"
                         >
-                          <td className="px-4 py-3 font-mono text-[11px] text-zinc-500">#{d.row_number}</td>
-                          <td className="px-4 py-3 font-medium text-zinc-100">{d.school_name}</td>
-                          <td className="px-4 py-3 text-zinc-400">{d.email}</td>
-                          <td className="px-4 py-3">
-                            <span className="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[11px] text-zinc-300">
+                          <td className="px-5 py-3.5 font-mono text-[11px] text-slate-400">#{d.row_number}</td>
+                          <td className="px-5 py-3.5 font-medium text-slate-900">{d.school_name}</td>
+                          <td className="px-5 py-3.5 text-slate-600">{d.email}</td>
+                          <td className="px-5 py-3.5">
+                            <span className="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
                               {d.recommended_offer || "—"}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-zinc-300 max-w-xs truncate">{d.draft_subject}</td>
-                          <td className="px-4 py-3 text-right text-zinc-400 hover:text-zinc-100">
-                            Open
-                          </td>
+                          <td className="px-5 py-3.5 text-slate-700 max-w-xs truncate">{d.draft_subject}</td>
+                          <td className="px-5 py-3.5 text-right font-medium text-[#182430]">Open</td>
                         </tr>
                       ))
                     )}
@@ -1033,51 +1176,51 @@ export default function DashboardClient({
 
           {/* REPLIES & INBOX SECTION */}
           {activeSection === "inbox" && (
-            <section className="rounded-xl border border-zinc-800/80 bg-[#111114] overflow-hidden">
-              <div className="p-4 border-b border-zinc-800/80 flex items-center justify-between">
-                <h2 className="text-xs font-semibold text-zinc-200">
+            <section className="frosted-card rounded-3xl overflow-hidden">
+              <div className="p-5 border-b border-slate-200/70 flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-slate-900">
                   Replies, Opt-Outs &amp; Bounces ({inboxItems.length})
                 </h2>
-                <span className="text-[11px] text-zinc-500">{user.assigned_tab}</span>
+                <span className="text-xs text-slate-500">{user.assigned_tab}</span>
               </div>
               <div className="overflow-x-auto scroller max-h-[68vh]">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#0c0c0f] text-[11px] text-zinc-500 border-b border-zinc-800/80">
+                  <thead className="bg-white/60 text-[11px] text-slate-500 border-b border-slate-200/70">
                     <tr>
-                      <th className="px-4 py-2.5 font-medium">Row</th>
-                      <th className="px-4 py-2.5 font-medium">School</th>
-                      <th className="px-4 py-2.5 font-medium">Email</th>
-                      <th className="px-4 py-2.5 font-medium">Status</th>
-                      <th className="px-4 py-2.5 font-medium">Snippet</th>
+                      <th className="px-5 py-3 font-medium">Row</th>
+                      <th className="px-5 py-3 font-medium">School</th>
+                      <th className="px-5 py-3 font-medium">Email</th>
+                      <th className="px-5 py-3 font-medium">Status</th>
+                      <th className="px-5 py-3 font-medium">Snippet</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-800/60">
+                  <tbody className="divide-y divide-slate-200/60">
                     {inboxItems.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="px-4 py-12 text-center text-zinc-500">
+                        <td colSpan={5} className="px-5 py-12 text-center text-slate-500">
                           No replies, opt-outs, or bounces recorded yet.
                         </td>
                       </tr>
                     ) : (
                       inboxItems.map((item) => (
-                        <tr key={item.row_number} className="hover:bg-zinc-900/50">
-                          <td className="px-4 py-3 font-mono text-[11px] text-zinc-500">#{item.row_number}</td>
-                          <td className="px-4 py-3 font-medium text-zinc-100">{item.school_name}</td>
-                          <td className="px-4 py-3 text-zinc-400">{item.email}</td>
-                          <td className="px-4 py-3">
+                        <tr key={item.row_number} className="hover:bg-white/50">
+                          <td className="px-5 py-3.5 font-mono text-[11px] text-slate-400">#{item.row_number}</td>
+                          <td className="px-5 py-3.5 font-medium text-slate-900">{item.school_name}</td>
+                          <td className="px-5 py-3.5 text-slate-600">{item.email}</td>
+                          <td className="px-5 py-3.5">
                             <span
-                              className={`inline-flex rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                              className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                                 item.outreach_status === "Replied"
-                                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                                  ? "bg-emerald-100 text-emerald-800"
                                   : item.outreach_status === "Opt-Out"
-                                  ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
-                                  : "border-rose-500/30 bg-rose-500/10 text-rose-300"
+                                  ? "bg-amber-100 text-amber-800"
+                                  : "bg-rose-100 text-rose-800"
                               }`}
                             >
                               {item.outreach_status}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-zinc-400 max-w-md truncate">{item.reply_snippet || "—"}</td>
+                          <td className="px-5 py-3.5 text-slate-600 max-w-md truncate">{item.reply_snippet || "—"}</td>
                         </tr>
                       ))
                     )}
@@ -1092,56 +1235,56 @@ export default function DashboardClient({
             <div className="space-y-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-semibold text-zinc-100">Activity &amp; Weekly Scorecard</h2>
-                  <p className="text-xs text-zinc-500">Synced with the Weekly scorecard tab in Google Sheets.</p>
+                  <h2 className="text-base font-semibold text-slate-900">Activity &amp; Weekly Scorecard</h2>
+                  <p className="text-xs text-slate-600">Synced with the Weekly scorecard tab in Google Sheets.</p>
                 </div>
                 <button
                   type="button"
                   disabled={syncingScorecard}
                   onClick={handleSyncScorecard}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-100 hover:bg-zinc-800 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#182430] px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-[#223344] disabled:opacity-50"
                 >
                   <Activity className="h-3.5 w-3.5 text-emerald-400" />
                   {syncingScorecard ? "Syncing..." : "Sync Scorecard"}
                 </button>
               </div>
 
-              <div className="rounded-xl border border-zinc-800/80 bg-[#111114] overflow-hidden">
-                <div className="px-4 py-2.5 border-b border-zinc-800/80 text-xs font-medium text-zinc-300">
+              <div className="frosted-card rounded-3xl overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-slate-200/70 text-xs font-semibold text-slate-800">
                   Weekly Scorecard
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs tabular-nums">
-                    <thead className="bg-[#0c0c0f] text-[11px] text-zinc-500 border-b border-zinc-800/80">
+                    <thead className="bg-white/60 text-[11px] text-slate-500 border-b border-slate-200/70">
                       <tr>
-                        <th className="px-4 py-2.5 font-medium">Week Starting</th>
-                        <th className="px-4 py-2.5 font-medium">Intern</th>
-                        <th className="px-4 py-2.5 font-medium text-right">Verified</th>
-                        <th className="px-4 py-2.5 font-medium text-right">Email 1</th>
-                        <th className="px-4 py-2.5 font-medium text-right">Follow-ups</th>
-                        <th className="px-4 py-2.5 font-medium text-right">Replies</th>
-                        <th className="px-4 py-2.5 font-medium text-right">Opt-Outs</th>
-                        <th className="px-4 py-2.5 font-medium text-right">Bounces</th>
+                        <th className="px-4 py-3 font-medium">Week Starting</th>
+                        <th className="px-4 py-3 font-medium">Intern</th>
+                        <th className="px-4 py-3 font-medium text-right">Verified</th>
+                        <th className="px-4 py-3 font-medium text-right">Email 1</th>
+                        <th className="px-4 py-3 font-medium text-right">Follow-ups</th>
+                        <th className="px-4 py-3 font-medium text-right">Replies</th>
+                        <th className="px-4 py-3 font-medium text-right">Opt-Outs</th>
+                        <th className="px-4 py-3 font-medium text-right">Bounces</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-800/60">
+                    <tbody className="divide-y divide-slate-200/60">
                       {activity.weekly.length === 0 ? (
                         <tr>
-                          <td colSpan={8} className="px-4 py-8 text-center text-zinc-500">
+                          <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
                             No weekly activity logged yet.
                           </td>
                         </tr>
                       ) : (
                         activity.weekly.map((w) => (
                           <tr key={`${w.week_starting}-${w.user_id}`}>
-                            <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-400">{w.week_starting}</td>
-                            <td className="px-4 py-2.5 font-medium text-zinc-100">{w.display_name}</td>
-                            <td className="px-4 py-2.5 text-right text-zinc-300">{w.verified}</td>
-                            <td className="px-4 py-2.5 text-right text-zinc-300">{w.email_1}</td>
-                            <td className="px-4 py-2.5 text-right text-zinc-300">{w.followup}</td>
-                            <td className="px-4 py-2.5 text-right text-emerald-400 font-medium">{w.reply}</td>
-                            <td className="px-4 py-2.5 text-right text-amber-300">{w.opt_out}</td>
-                            <td className="px-4 py-2.5 text-right text-rose-400">{w.bounce}</td>
+                            <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{w.week_starting}</td>
+                            <td className="px-4 py-3 font-medium text-slate-900">{w.display_name}</td>
+                            <td className="px-4 py-3 text-right text-slate-700">{w.verified}</td>
+                            <td className="px-4 py-3 text-right text-slate-700">{w.email_1}</td>
+                            <td className="px-4 py-3 text-right text-slate-700">{w.followup}</td>
+                            <td className="px-4 py-3 text-right text-emerald-700 font-semibold">{w.reply}</td>
+                            <td className="px-4 py-3 text-right text-amber-700">{w.opt_out}</td>
+                            <td className="px-4 py-3 text-right text-rose-700">{w.bounce}</td>
                           </tr>
                         ))
                       )}
@@ -1150,40 +1293,40 @@ export default function DashboardClient({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-zinc-800/80 bg-[#111114] overflow-hidden">
-                <div className="px-4 py-2.5 border-b border-zinc-800/80 text-xs font-medium text-zinc-300">
+              <div className="frosted-card rounded-3xl overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-slate-200/70 text-xs font-semibold text-slate-800">
                   Daily Breakdown (Last 14 Days)
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs tabular-nums">
-                    <thead className="bg-[#0c0c0f] text-[11px] text-zinc-500 border-b border-zinc-800/80">
+                    <thead className="bg-white/60 text-[11px] text-slate-500 border-b border-slate-200/70">
                       <tr>
-                        <th className="px-4 py-2.5 font-medium">Date</th>
-                        <th className="px-4 py-2.5 font-medium text-right">Verified</th>
-                        <th className="px-4 py-2.5 font-medium text-right">Email 1</th>
-                        <th className="px-4 py-2.5 font-medium text-right">Follow-ups</th>
-                        <th className="px-4 py-2.5 font-medium text-right">Replies</th>
-                        <th className="px-4 py-2.5 font-medium text-right">Opt-Outs</th>
-                        <th className="px-4 py-2.5 font-medium text-right">Bounces</th>
+                        <th className="px-4 py-3 font-medium">Date</th>
+                        <th className="px-4 py-3 font-medium text-right">Verified</th>
+                        <th className="px-4 py-3 font-medium text-right">Email 1</th>
+                        <th className="px-4 py-3 font-medium text-right">Follow-ups</th>
+                        <th className="px-4 py-3 font-medium text-right">Replies</th>
+                        <th className="px-4 py-3 font-medium text-right">Opt-Outs</th>
+                        <th className="px-4 py-3 font-medium text-right">Bounces</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-800/60">
+                    <tbody className="divide-y divide-slate-200/60">
                       {activity.daily.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="px-4 py-8 text-center text-zinc-500">
+                          <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
                             No daily activity logged yet.
                           </td>
                         </tr>
                       ) : (
                         activity.daily.map((d) => (
                           <tr key={d.date}>
-                            <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-400">{d.date}</td>
-                            <td className="px-4 py-2.5 text-right text-zinc-300">{d.verified}</td>
-                            <td className="px-4 py-2.5 text-right text-zinc-300">{d.email_1}</td>
-                            <td className="px-4 py-2.5 text-right text-zinc-300">{d.followup}</td>
-                            <td className="px-4 py-2.5 text-right text-emerald-400 font-medium">{d.reply}</td>
-                            <td className="px-4 py-2.5 text-right text-amber-300">{d.opt_out}</td>
-                            <td className="px-4 py-2.5 text-right text-rose-400">{d.bounce}</td>
+                            <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{d.date}</td>
+                            <td className="px-4 py-3 text-right text-slate-700">{d.verified}</td>
+                            <td className="px-4 py-3 text-right text-slate-700">{d.email_1}</td>
+                            <td className="px-4 py-3 text-right text-slate-700">{d.followup}</td>
+                            <td className="px-4 py-3 text-right text-emerald-700 font-semibold">{d.reply}</td>
+                            <td className="px-4 py-3 text-right text-amber-700">{d.opt_out}</td>
+                            <td className="px-4 py-3 text-right text-rose-700">{d.bounce}</td>
                           </tr>
                         ))
                       )}
@@ -1196,240 +1339,234 @@ export default function DashboardClient({
 
           {/* MY SETTINGS SECTION */}
           {activeSection === "settings" && (
-            <form onSubmit={handleSaveSettings} className="max-w-3xl space-y-5">
-              <div>
-                <h2 className="text-sm font-semibold text-zinc-100">Settings</h2>
-                <p className="text-xs text-zinc-500">
-                  Credentials and AI keys are encrypted with AES-256-GCM.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-zinc-800/80 bg-[#111114] p-5 space-y-4">
-                <h3 className="text-xs font-medium text-zinc-300">Profile &amp; Assigned Tab</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <label className="block text-zinc-400 mb-1">Display Name</label>
-                    <input
-                      type="text"
-                      required
-                      value={settingsForm.display_name}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, display_name: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-zinc-600 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-zinc-400 mb-1">Assigned Tab</label>
-                    <select
-                      value={settingsForm.assigned_tab}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, assigned_tab: e.target.value as PublicUser["assigned_tab"] })}
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-zinc-600 focus:outline-none"
-                    >
-                      {validTabs.map((t) => (
-                        <option key={t} value={t}>{t}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-zinc-400 mb-1">Sender Name</label>
-                    <input
-                      type="text"
-                      value={settingsForm.sender_name}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, sender_name: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-zinc-600 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-zinc-400 mb-1">Sender Email</label>
-                    <input
-                      type="email"
-                      value={settingsForm.sender_email}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, sender_email: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-zinc-600 focus:outline-none"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-zinc-800/80 bg-[#111114] p-5 space-y-4">
-                <h3 className="text-xs font-medium text-zinc-300">Mailbox (SMTP &amp; IMAP)</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div className="sm:col-span-2">
-                    <label className="block text-zinc-500 mb-1">SMTP Host</label>
-                    <input
-                      type="text"
-                      value={settingsForm.smtp_host}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, smtp_host: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-zinc-500 mb-1">SMTP Port</label>
-                    <input
-                      type="number"
-                      value={settingsForm.smtp_port}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, smtp_port: Number(e.target.value) || 465 })}
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-zinc-500 mb-1">SMTP User</label>
-                    <input
-                      type="text"
-                      value={settingsForm.smtp_user}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, smtp_user: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-zinc-500 mb-1">
-                      SMTP Password {user.has_smtp_password && <span className="text-emerald-400">· saved</span>}
-                    </label>
-                    <input
-                      type="password"
-                      placeholder="Leave blank to keep"
-                      value={settingsForm.smtp_password}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, smtp_password: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
-                    />
-                  </div>
-                  <div className="flex items-end pb-2">
-                    <label className="inline-flex items-center gap-2 text-zinc-300 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={settingsForm.smtp_use_ssl}
-                        onChange={(e) => setSettingsForm({ ...settingsForm, smtp_use_ssl: e.target.checked })}
-                        className="rounded border-zinc-700 bg-zinc-950"
-                      />
-                      <span>Use SSL (465)</span>
-                    </label>
-                  </div>
-
-                  <div className="sm:col-span-2 pt-2">
-                    <label className="block text-zinc-500 mb-1">IMAP Host</label>
-                    <input
-                      type="text"
-                      value={settingsForm.imap_host}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, imap_host: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
-                    />
-                  </div>
-                  <div className="pt-2">
-                    <label className="block text-zinc-500 mb-1">IMAP Port</label>
-                    <input
-                      type="number"
-                      value={settingsForm.imap_port}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, imap_port: Number(e.target.value) || 993 })}
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-zinc-500 mb-1">IMAP User</label>
-                    <input
-                      type="text"
-                      value={settingsForm.imap_user}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, imap_user: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="block text-zinc-500 mb-1">
-                      IMAP Password {user.has_imap_password && <span className="text-emerald-400">· saved</span>}
-                    </label>
-                    <input
-                      type="password"
-                      placeholder="Leave blank to keep"
-                      value={settingsForm.imap_password}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, imap_password: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
-                    />
-                  </div>
-                </div>
-
-                {connResult && (
-                  <div className="rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-xs space-y-1">
-                    <div className={connResult.smtp.ok ? "text-emerald-400" : "text-rose-400"}>
-                      SMTP: {connResult.smtp.ok ? "PASS" : "FAIL"} — {connResult.smtp.detail}
-                    </div>
-                    <div className={connResult.imap.ok ? "text-emerald-400" : "text-rose-400"}>
-                      IMAP: {connResult.imap.ok ? "PASS" : "FAIL"} — {connResult.imap.detail}
-                    </div>
-                  </div>
-                )}
-
+            <form onSubmit={handleSaveSettings} className="w-full space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <button
-                    type="button"
-                    disabled={testingConn}
-                    onClick={handleTestConnections}
-                    className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
-                  >
-                    <Mail className="h-3.5 w-3.5 text-zinc-400" />
-                    {testingConn ? "Testing..." : "Test SMTP & IMAP"}
-                  </button>
+                  <h2 className="text-lg font-semibold text-slate-900">Settings</h2>
+                  <p className="text-xs text-slate-600">
+                    Credentials and AI keys are encrypted with AES-256-GCM.
+                  </p>
                 </div>
-              </div>
-
-              <div className="rounded-xl border border-zinc-800/80 bg-[#111114] p-5 space-y-4">
-                <h3 className="text-xs font-medium text-zinc-300 flex items-center gap-1.5">
-                  <KeyRound className="h-3.5 w-3.5 text-zinc-400" /> Personal AI Keys &amp; Security
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <label className="block text-zinc-500 mb-1">
-                      Gemini API Key {user.has_gemini_api_key && <span className="text-emerald-400">· saved</span>}
-                    </label>
-                    <input
-                      type="password"
-                      placeholder="Falls back to .env"
-                      value={settingsForm.gemini_api_key}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, gemini_api_key: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-zinc-500 mb-1">
-                      Groq API Key (429 Fallback) {user.has_groq_api_key && <span className="text-emerald-400">· saved</span>}
-                    </label>
-                    <input
-                      type="password"
-                      placeholder="Optional"
-                      value={settingsForm.groq_api_key}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, groq_api_key: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-zinc-500 mb-1">New Login Password</label>
-                    <input
-                      type="password"
-                      placeholder="Leave blank to keep"
-                      value={settingsForm.new_password}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, new_password: e.target.value })}
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
-                    />
-                  </div>
-                  <div className="flex items-end pb-2">
-                    <label className="inline-flex items-center gap-2 text-amber-300 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={settingsForm.dry_run}
-                        onChange={(e) => setSettingsForm({ ...settingsForm, dry_run: e.target.checked })}
-                        className="rounded border-zinc-700 bg-zinc-950"
-                      />
-                      <span>Enable DRY_RUN mode</span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex justify-end">
                 <button
                   type="submit"
                   disabled={savingSettings}
-                  className="rounded-lg bg-zinc-100 px-5 py-2 text-xs font-medium text-zinc-950 hover:bg-white disabled:opacity-50"
+                  className="rounded-full bg-[#182430] px-6 py-2 text-xs font-medium text-white shadow-sm hover:bg-[#223344] disabled:opacity-50"
                 >
                   {savingSettings ? "Saving..." : "Save Settings"}
                 </button>
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+                <div className="space-y-5">
+                  <div className="frosted-card rounded-3xl p-6 space-y-4">
+                    <h3 className="text-xs font-semibold text-slate-800">Profile &amp; Assigned Tab</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                      <div>
+                        <label className="block text-slate-600 mb-1">Display Name</label>
+                        <input
+                          type="text"
+                          required
+                          value={settingsForm.display_name}
+                          onChange={(e) => setSettingsForm({ ...settingsForm, display_name: e.target.value })}
+                          className={inputCls}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-slate-600 mb-1">Assigned Tab</label>
+                        <FrostedSelect
+                          value={settingsForm.assigned_tab}
+                          onChange={(val) =>
+                            setSettingsForm({ ...settingsForm, assigned_tab: val as PublicUser["assigned_tab"] })
+                          }
+                          options={validTabs.map((t) => ({ value: t, label: t }))}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-slate-600 mb-1">Sender Name</label>
+                        <input
+                          type="text"
+                          value={settingsForm.sender_name}
+                          onChange={(e) => setSettingsForm({ ...settingsForm, sender_name: e.target.value })}
+                          className={inputCls}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-slate-600 mb-1">Sender Email</label>
+                        <input
+                          type="email"
+                          value={settingsForm.sender_email}
+                          onChange={(e) => setSettingsForm({ ...settingsForm, sender_email: e.target.value })}
+                          className={inputCls}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="frosted-card rounded-3xl p-6 space-y-4">
+                    <h3 className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                      <KeyRound className="h-3.5 w-3.5 text-slate-500" /> Personal AI Keys &amp; Security
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                      <div>
+                        <label className="block text-slate-600 mb-1">
+                          Gemini API Key {user.has_gemini_api_key && <span className="text-emerald-600 font-medium">· saved</span>}
+                        </label>
+                        <input
+                          type="password"
+                          placeholder="Falls back to .env"
+                          value={settingsForm.gemini_api_key}
+                          onChange={(e) => setSettingsForm({ ...settingsForm, gemini_api_key: e.target.value })}
+                          className={inputCls}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-slate-600 mb-1">
+                          Groq API Key (429 Fallback) {user.has_groq_api_key && <span className="text-emerald-600 font-medium">· saved</span>}
+                        </label>
+                        <input
+                          type="password"
+                          placeholder="Optional"
+                          value={settingsForm.groq_api_key}
+                          onChange={(e) => setSettingsForm({ ...settingsForm, groq_api_key: e.target.value })}
+                          className={inputCls}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-slate-600 mb-1">New Login Password</label>
+                        <input
+                          type="password"
+                          placeholder="Leave blank to keep"
+                          value={settingsForm.new_password}
+                          onChange={(e) => setSettingsForm({ ...settingsForm, new_password: e.target.value })}
+                          className={inputCls}
+                        />
+                      </div>
+                      <div className="flex items-end pb-2">
+                        <FrostedSwitch
+                          checked={settingsForm.dry_run}
+                          onChange={(val) => setSettingsForm({ ...settingsForm, dry_run: val })}
+                          label="Enable DRY_RUN mode"
+                          tone="amber"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="frosted-card rounded-3xl p-6 space-y-4">
+                  <h3 className="text-xs font-semibold text-slate-800">Mailbox (SMTP &amp; IMAP)</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div className="sm:col-span-2">
+                      <label className="block text-slate-600 mb-1">SMTP Host</label>
+                      <input
+                        type="text"
+                        value={settingsForm.smtp_host}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, smtp_host: e.target.value })}
+                        className={inputCls}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-600 mb-1">SMTP Port</label>
+                      <input
+                        type="number"
+                        value={settingsForm.smtp_port}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, smtp_port: Number(e.target.value) || 465 })}
+                        className={inputCls}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-600 mb-1">SMTP User</label>
+                      <input
+                        type="text"
+                        value={settingsForm.smtp_user}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, smtp_user: e.target.value })}
+                        className={inputCls}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-600 mb-1">
+                        SMTP Password {user.has_smtp_password && <span className="text-emerald-600 font-medium">· saved</span>}
+                      </label>
+                      <input
+                        type="password"
+                        placeholder="Leave blank to keep"
+                        value={settingsForm.smtp_password}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, smtp_password: e.target.value })}
+                        className={inputCls}
+                      />
+                    </div>
+                    <div className="flex items-end pb-2">
+                      <FrostedSwitch
+                        checked={settingsForm.smtp_use_ssl}
+                        onChange={(val) => setSettingsForm({ ...settingsForm, smtp_use_ssl: val })}
+                        label="Use SSL (465)"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2 pt-2">
+                      <label className="block text-slate-600 mb-1">IMAP Host</label>
+                      <input
+                        type="text"
+                        value={settingsForm.imap_host}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, imap_host: e.target.value })}
+                        className={inputCls}
+                      />
+                    </div>
+                    <div className="pt-2">
+                      <label className="block text-slate-600 mb-1">IMAP Port</label>
+                      <input
+                        type="number"
+                        value={settingsForm.imap_port}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, imap_port: Number(e.target.value) || 993 })}
+                        className={inputCls}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-600 mb-1">IMAP User</label>
+                      <input
+                        type="text"
+                        value={settingsForm.imap_user}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, imap_user: e.target.value })}
+                        className={inputCls}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-slate-600 mb-1">
+                        IMAP Password {user.has_imap_password && <span className="text-emerald-600 font-medium">· saved</span>}
+                      </label>
+                      <input
+                        type="password"
+                        placeholder="Leave blank to keep"
+                        value={settingsForm.imap_password}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, imap_password: e.target.value })}
+                        className={inputCls}
+                      />
+                    </div>
+                  </div>
+
+                  {connResult && (
+                    <div className="rounded-xl border border-slate-200 bg-white/80 p-3.5 text-xs space-y-1">
+                      <div className={connResult.smtp.ok ? "text-emerald-700" : "text-rose-700"}>
+                        SMTP: {connResult.smtp.ok ? "PASS" : "FAIL"} — {connResult.smtp.detail}
+                      </div>
+                      <div className={connResult.imap.ok ? "text-emerald-700" : "text-rose-700"}>
+                        IMAP: {connResult.imap.ok ? "PASS" : "FAIL"} — {connResult.imap.detail}
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <button
+                      type="button"
+                      disabled={testingConn}
+                      onClick={handleTestConnections}
+                      className="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-4 py-2 text-xs font-medium text-slate-800 shadow-2xs hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      <Mail className="h-3.5 w-3.5 text-slate-500" />
+                      {testingConn ? "Testing..." : "Test SMTP & IMAP"}
+                    </button>
+                  </div>
+                </div>
               </div>
             </form>
           )}
@@ -1438,15 +1575,15 @@ export default function DashboardClient({
           {activeSection === "admin" && user.role === "admin" && (
             <div className="space-y-5">
               <div>
-                <h2 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
-                  <Shield className="h-4 w-4 text-zinc-400" /> Team Accounts
+                <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                  <Shield className="h-4 w-4 text-slate-600" /> Team Accounts
                 </h2>
-                <p className="text-xs text-zinc-500">Manage teammate logins and assigned Google Sheet tabs.</p>
+                <p className="text-xs text-slate-600">Manage teammate logins and assigned Google Sheet tabs.</p>
               </div>
 
               <form
                 onSubmit={handleCreateUser}
-                className="rounded-xl border border-zinc-800/80 bg-[#111114] p-4 grid grid-cols-1 sm:grid-cols-6 gap-2.5 text-xs"
+                className="frosted-card rounded-3xl p-4 grid grid-cols-1 sm:grid-cols-6 gap-2.5 text-xs"
               >
                 <input
                   type="text"
@@ -1454,7 +1591,7 @@ export default function DashboardClient({
                   placeholder="Username / email"
                   value={newUser.username}
                   onChange={(e) => setNewUser({ ...newUser, username: e.target.value })}
-                  className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
+                  className={inputCls}
                 />
                 <input
                   type="text"
@@ -1462,7 +1599,7 @@ export default function DashboardClient({
                   placeholder="Display name"
                   value={newUser.display_name}
                   onChange={(e) => setNewUser({ ...newUser, display_name: e.target.value })}
-                  className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
+                  className={inputCls}
                 />
                 <input
                   type="password"
@@ -1471,75 +1608,75 @@ export default function DashboardClient({
                   placeholder="Password (min 6)"
                   value={newUser.password}
                   onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
-                  className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
+                  className={inputCls}
                 />
-                <select
+                <FrostedSelect
                   value={newUser.role}
-                  onChange={(e) => setNewUser({ ...newUser, role: e.target.value as "admin" | "intern" })}
-                  className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
-                >
-                  <option value="intern">Intern</option>
-                  <option value="admin">Admin</option>
-                </select>
-                <select
+                  onChange={(val) => setNewUser({ ...newUser, role: val as "admin" | "intern" })}
+                  options={[
+                    { value: "intern", label: "Intern" },
+                    { value: "admin", label: "Admin" },
+                  ]}
+                />
+                <FrostedSelect
                   value={newUser.assigned_tab}
-                  onChange={(e) => setNewUser({ ...newUser, assigned_tab: e.target.value })}
-                  className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100"
-                >
-                  {validTabs.map((t) => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </select>
+                  onChange={(val) => setNewUser({ ...newUser, assigned_tab: val })}
+                  options={validTabs.map((t) => ({ value: t, label: t }))}
+                />
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-zinc-100 px-3 py-2 font-medium text-zinc-950 hover:bg-white"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#182430] px-4 py-2 font-medium text-white hover:bg-[#223344]"
                 >
                   <UserPlus className="h-3.5 w-3.5" /> Add
                 </button>
               </form>
 
-              <div className="rounded-xl border border-zinc-800/80 bg-[#111114] overflow-hidden">
+              <div className="frosted-card rounded-3xl overflow-hidden">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#0c0c0f] text-[11px] text-zinc-500 border-b border-zinc-800/80">
+                  <thead className="bg-white/60 text-[11px] text-slate-500 border-b border-slate-200/70">
                     <tr>
-                      <th className="px-4 py-2.5 font-medium">Username</th>
-                      <th className="px-4 py-2.5 font-medium">Display Name</th>
-                      <th className="px-4 py-2.5 font-medium">Role</th>
-                      <th className="px-4 py-2.5 font-medium">Assigned Tab</th>
-                      <th className="px-4 py-2.5 font-medium">Mode</th>
-                      <th className="px-4 py-2.5 font-medium text-right">Action</th>
+                      <th className="px-5 py-3 font-medium">Username</th>
+                      <th className="px-5 py-3 font-medium">Display Name</th>
+                      <th className="px-5 py-3 font-medium">Role</th>
+                      <th className="px-5 py-3 font-medium">Assigned Tab</th>
+                      <th className="px-5 py-3 font-medium">Mode</th>
+                      <th className="px-5 py-3 font-medium text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-800/60">
+                  <tbody className="divide-y divide-slate-200/60">
                     {teamUsers.map((u) => (
                       <tr key={u.id}>
-                        <td className="px-4 py-3 font-medium text-zinc-100">{u.username}</td>
-                        <td className="px-4 py-3 text-zinc-300">{u.display_name}</td>
-                        <td className="px-4 py-3 text-zinc-400">{u.role}</td>
-                        <td className="px-4 py-3 text-zinc-300">{u.assigned_tab}</td>
-                        <td className="px-4 py-3">
+                        <td className="px-5 py-3.5 font-medium text-slate-900">{u.username}</td>
+                        <td className="px-5 py-3.5 text-slate-700">{u.display_name}</td>
+                        <td className="px-5 py-3.5 text-slate-600 uppercase text-[11px]">{u.role}</td>
+                        <td className="px-5 py-3.5 text-slate-700">{u.assigned_tab}</td>
+                        <td className="px-5 py-3.5">
                           {u.dry_run ? (
-                            <span className="text-amber-300">Dry Run</span>
+                            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-medium text-amber-800">
+                              Dry Run
+                            </span>
                           ) : (
-                            <span className="text-emerald-300">Live</span>
+                            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
+                              Live
+                            </span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="px-5 py-3.5 text-right">
                           {u.id === user.id ? (
-                            <span className="text-zinc-600">You</span>
+                            <span className="text-slate-400">You</span>
                           ) : confirmDeleteId === u.id ? (
                             <span className="inline-flex items-center gap-2">
                               <button
                                 type="button"
                                 onClick={() => handleDeleteUser(u.id)}
-                                className="text-rose-400 font-medium hover:underline"
+                                className="text-rose-600 font-semibold hover:underline"
                               >
                                 Confirm
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(null)}
-                                className="text-zinc-400 hover:text-white"
+                                className="text-slate-500 hover:text-slate-900"
                               >
                                 Cancel
                               </button>
@@ -1548,7 +1685,7 @@ export default function DashboardClient({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(u.id)}
-                              className="inline-flex items-center gap-1 text-rose-400 hover:text-rose-300"
+                              className="inline-flex items-center gap-1 text-rose-600 hover:text-rose-700"
                             >
                               <Trash2 className="h-3.5 w-3.5" /> Delete
                             </button>
@@ -1561,34 +1698,139 @@ export default function DashboardClient({
               </div>
             </div>
           )}
+
+          {/* GUIDE SECTION */}
+          {activeSection === "guide" && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+                    How This App Works
+                  </h2>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    A simple 4-step guide to researching schools, sending emails safely, and tracking replies.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveSection("overview")}
+                  className="rounded-full bg-[#182430] px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-[#233446]"
+                >
+                  Back to Overview
+                </button>
+              </div>
+
+              {/* 4-Step Daily Workflow */}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                {[
+                  {
+                    step: "Step 1",
+                    title: "Connect Your Mailbox",
+                    desc: "Go to Settings and enter your Sender Name, Sender Email, and Hostinger SMTP/IMAP details. Click 'Test SMTP & IMAP' to make sure both pass.",
+                    tip: "Keep Dry Run Mode ON while testing so no real emails leave.",
+                  },
+                  {
+                    step: "Step 2",
+                    title: "Research & Draft",
+                    desc: "On Overview, pick a batch size (e.g. 15) and click Research. The app visits each school's website and writes a custom Email 1 draft into your Google Sheet.",
+                    tip: "Zero emails are sent during Research — it only prepares drafts.",
+                  },
+                  {
+                    step: "Step 3",
+                    title: "Review & Send Email 1",
+                    desc: "Open Leads & Drafts to read or edit any email. When ready, switch Dry Run Mode to Live SMTP and click Send Email 1 during UK school hours.",
+                    tip: "Emails are spaced 3–5 minutes apart automatically for deliverability.",
+                  },
+                  {
+                    step: "Step 4",
+                    title: "Check Inbox & Follow-Ups",
+                    desc: "Click Check Inbox to sync replies, opt-outs ('no thanks'), and bounces. Click Follow-Ups to send Day 5 and Day 12 replies in the same email thread.",
+                    tip: "Schools that reply or opt out are never emailed again.",
+                  },
+                ].map((card) => (
+                  <div key={card.step} className="frosted-card rounded-3xl p-5 flex flex-col justify-between space-y-3">
+                    <div className="space-y-2">
+                      <span className="inline-flex rounded-full bg-[#182430] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+                        {card.step}
+                      </span>
+                      <h3 className="text-sm font-semibold text-slate-900">{card.title}</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">{card.desc}</p>
+                    </div>
+                    <div className="rounded-2xl bg-white/70 border border-white px-3 py-2 text-[11px] text-slate-600">
+                      <strong className="text-slate-800">Tip:</strong> {card.tip}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* How It Works Under the Hood */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="frosted-card rounded-3xl p-6 space-y-3">
+                  <h3 className="text-sm font-semibold text-slate-900">Built-In Safety &amp; Deliverability</h3>
+                  <ul className="space-y-2.5 text-xs text-slate-600">
+                    <li>
+                      <strong className="text-slate-800">UK Working Hours Guard:</strong> Outbound sends only run Mon–Fri between 08:30 and 15:30 UK time (unless you toggle <em>Override UK hours</em>).
+                    </li>
+                    <li>
+                      <strong className="text-slate-800">Placeholder Guard:</strong> If any subject or body still has <code className="font-mono text-slate-800">[</code> or <code className="font-mono text-slate-800">]</code> brackets, sending is blocked automatically.
+                    </li>
+                    <li>
+                      <strong className="text-slate-800">Sent Folder Sync:</strong> Every live email sent is also saved into your Webmail <em>Sent</em> folder via IMAP.
+                    </li>
+                    <li>
+                      <strong className="text-slate-800">Target Email Priority:</strong> Uses <em>Contact email</em> (Col T) first, and falls back to <em>Email (2015)</em> (Col K) if Col T is empty.
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="frosted-card rounded-3xl p-6 space-y-3">
+                  <h3 className="text-sm font-semibold text-slate-900">AI Quota &amp; Team Scorecard</h3>
+                  <ul className="space-y-2.5 text-xs text-slate-600">
+                    <li>
+                      <strong className="text-slate-800">Smart Zero-AI Paths:</strong> Dead or unreachable school websites and Day 5 / Day 12 follow-ups use fast deterministic templates (0 AI API calls).
+                    </li>
+                    <li>
+                      <strong className="text-slate-800">Gemini + Groq Fallback:</strong> Live websites use your Gemini key (or shared <code className="font-mono text-slate-800">.env</code> key) and fall back to Groq if rate-limited.
+                    </li>
+                    <li>
+                      <strong className="text-slate-800">Weekly Scorecard Auto-Sync:</strong> Every verified lead, email, follow-up, reply, opt-out, and bounce is automatically summed into the <em>Weekly scorecard</em> tab under your Display Name.
+                    </li>
+                    <li>
+                      <strong className="text-slate-800">Concurrent Team Jobs:</strong> All 3 teammates can run Research, Send, and Inbox checks at the same time on their own assigned sheet tab.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          )}
         </main>
       </div>
 
-      {/* SLIDE-OVER DRAFT EDITOR WITH PREV/NEXT */}
+      {/* SLIDE-OVER DRAFT EDITOR */}
       {editingDraft && (
         <div
-          className="fixed inset-0 z-40 flex justify-end bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 z-40 flex justify-end bg-slate-900/25 backdrop-blur-xs"
           onClick={(e) => {
             if (e.target === e.currentTarget) setEditingDraft(null);
           }}
         >
           <form
             onSubmit={handleSaveDraft}
-            className="w-full max-w-xl h-full bg-[#0f0f12] border-l border-zinc-800 p-6 flex flex-col gap-4 shadow-2xl animate-slide-in"
+            className="w-full max-w-xl h-full bg-white/90 backdrop-blur-2xl border-l border-white p-6 flex flex-col gap-4 shadow-2xl animate-slide-in"
           >
-            <div className="flex items-start justify-between border-b border-zinc-800 pb-4">
+            <div className="flex items-start justify-between border-b border-slate-200/80 pb-4">
               <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-zinc-100 truncate">
+                <h3 className="text-sm font-semibold text-slate-900 truncate">
                   Row #{editingDraft.row_number} — {editingDraft.school_name}
                 </h3>
-                <p className="text-xs text-zinc-500 mt-0.5 truncate">{editingDraft.email}</p>
+                <p className="text-xs text-slate-500 mt-0.5 truncate">{editingDraft.email}</p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
                   disabled={editingIndex <= 0}
                   onClick={() => openDraftAt(editingIndex - 1)}
-                  className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-30"
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30"
                   title="Previous draft"
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -1597,7 +1839,7 @@ export default function DashboardClient({
                   type="button"
                   disabled={editingIndex < 0 || editingIndex >= filteredDrafts.length - 1}
                   onClick={() => openDraftAt(editingIndex + 1)}
-                  className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-30"
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30"
                   title="Next draft"
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -1605,7 +1847,7 @@ export default function DashboardClient({
                 <button
                   type="button"
                   onClick={() => setEditingDraft(null)}
-                  className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white ml-1"
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 ml-1"
                   title="Close (Esc)"
                 >
                   <X className="h-4 w-4" />
@@ -1614,48 +1856,48 @@ export default function DashboardClient({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-400 mb-1.5">Subject</label>
+              <label className="block text-xs font-medium text-slate-600 mb-1.5">Subject</label>
               <input
                 type="text"
                 required
                 value={editSubject}
                 onChange={(e) => setEditSubject(e.target.value)}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 focus:border-zinc-600 focus:outline-none"
+                className={inputCls}
               />
             </div>
 
             <div className="flex-1 flex flex-col min-h-0">
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-medium text-zinc-400">Plain-Text Body</label>
-                <span className="text-[11px] text-zinc-500 tabular-nums">{draftWordCount} words</span>
+                <label className="text-xs font-medium text-slate-600">Plain-Text Body</label>
+                <span className="text-[11px] text-slate-500 tabular-nums">{draftWordCount} words</span>
               </div>
               <textarea
                 required
                 value={editBody}
                 onChange={(e) => setEditBody(e.target.value)}
-                className="flex-1 w-full rounded-lg border border-zinc-800 bg-zinc-950 p-3.5 text-xs text-zinc-100 leading-relaxed resize-none focus:border-zinc-600 focus:outline-none scroller"
+                className="flex-1 w-full rounded-2xl border border-slate-200/90 bg-white p-4 text-xs text-slate-900 leading-relaxed resize-none focus:border-slate-400 focus:outline-none scroller"
               />
             </div>
 
             {hasBrackets && (
-              <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+              <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
                 <span>Contains `[` or `]` brackets. Remove before sending.</span>
               </div>
             )}
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-zinc-800">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200/80">
               <button
                 type="button"
                 onClick={() => setEditingDraft(null)}
-                className="rounded-lg border border-zinc-800 px-3.5 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-900"
+                className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 Close
               </button>
               <button
                 type="submit"
                 disabled={savingDraft}
-                className="rounded-lg bg-zinc-100 px-4 py-2 text-xs font-medium text-zinc-950 hover:bg-white disabled:opacity-50"
+                className="rounded-full bg-[#182430] px-5 py-2 text-xs font-medium text-white hover:bg-[#223344] disabled:opacity-50"
               >
                 {savingDraft ? "Saving..." : "Save to Sheet"}
               </button>
