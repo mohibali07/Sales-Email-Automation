@@ -9,6 +9,7 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
+    "check": "npm run typecheck && npm test",
     "seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
