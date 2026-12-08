@@ -1,0 +1,13 @@
+.env
+credentials.json
+data/
+.venv/
+.venv*/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.db
+*.db-wal
+*.db-shm
+0.115.0

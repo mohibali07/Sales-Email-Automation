@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>UK Schools Outreach</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      accent-color: #38bdf8;
+      --scrollbar-thumb: #2a3242;
+      --scrollbar-track: #0b0e14;
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+
+    @supports not (scrollbar-color: auto) {
+      .scroller { scrollbar-width: auto; }
+      .scroller::-webkit-scrollbar { width: 8px; height: 8px; }
+      .scroller::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 99px; }
+      .scroller::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+    }
+
+    body {
+      background: #0b0e14;
+      color: #e5e7eb;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    [role="tab"] { position: relative; }
+    [role="tab"][aria-selected="true"] { color: #f8fafc; }
+    [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 -1px;
+      border-block-end: 2px solid #38bdf8;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(480px, 60vh);
+      container-type: inline-size;
+    }
+    .table-wrap table { border-collapse: separate; border-spacing: 0; width: 100%; }
+    .table-wrap thead { position: sticky; inset-block-start: 0; z-index: 2; }
+
+    dialog {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      border: 0;
+      max-inline-size: min(720px, 94vw);
+      width: 100%;
+    }
+    dialog[open] { display: flex; flex-direction: column; }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop {
+      background: rgb(5 8 15 / 0.78);
+      backdrop-filter: blur(4px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Toast Banner -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-lg border border-slate-700 bg-slate-900/95 px-4 py-3 text-xs text-slate-100 shadow-2xl backdrop-blur"></div>
+
+  <!-- LOGIN VIEW -->
+  <main id="login-view" class="hidden min-h-screen flex items-center justify-center px-4">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900/80 p-7 shadow-2xl">
+      <div class="mb-6">
+        <h1 class="text-lg font-semibold tracking-tight text-white">UK Schools Outreach</h1>
+        <p class="mt-1 text-xs text-slate-400">Sign in to access your assigned tab and mailbox.</p>
+      </div>
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5" for="login-username">Username or Email</label>
+          <input id="login-username" type="text" required autocomplete="username"
+            class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5" for="login-password">Password</label>
+          <input id="login-password" type="password" required autocomplete="current-password"
+            class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none">
+        </div>
+        <p id="login-error" class="hidden text-xs text-rose-400"></p>
+        <button type="submit" id="login-submit-btn"
+          class="w-full rounded-lg bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 transition hover:bg-sky-400 disabled:opacity-50">
+          Sign In
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="app-view" class="hidden mx-auto max-w-6xl px-5 py-8 space-y-6">
+
+    <!-- Top Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-lg font-semibold tracking-tight text-white">UK Schools Outreach</h1>
+          <span id="user-badge" class="rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-300"></span>
+          <span id="tab-badge" class="rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-0.5 text-[11px] font-medium text-slate-300"></span>
+        </div>
+        <p class="mt-1 flex items-center gap-2 text-xs text-slate-400 tabular-nums">
+          <span id="uk-hours-dot" class="h-2 w-2 rounded-full bg-slate-600"></span>
+          <span id="uk-time">Loading UK time...</span>
+          <span class="text-slate-600">·</span>
+          <span id="uk-hours-label">Checking hours</span>
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="dry-run-toggle-btn" type="button"
+          class="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20 disabled:opacity-40"
+          title="Click to switch between Safe Dry Run and Live Sending">
+          <span id="dry-run-dot" class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+          <span id="dry-run-label">Dry Run</span>
+        </button>
+
+        <button id="sync-scorecard-btn" type="button"
+          class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20">
+          Sync Scorecard
+        </button>
+
+        <button id="open-settings-btn" type="button"
+          class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800">
+          My Settings
+        </button>
+
+        <button id="open-admin-btn" type="button"
+          class="hidden rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-1.5 text-xs font-medium text-violet-300 transition hover:bg-violet-500/20">
+          Admin
+        </button>
+
+        <button id="refresh-btn" type="button"
+          class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800">
+          Refresh
+        </button>
+
+        <button id="logout-btn" type="button"
+          class="rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-400 transition hover:text-white hover:border-slate-700">
+          Logout
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+      <div class="rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
+        <div class="text-[11px] font-medium text-slate-400">Total Leads</div>
+        <div id="kpi-total" class="mt-1 text-xl font-semibold text-white tabular-nums">—</div>
+      </div>
+      <div class="rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
+        <div class="text-[11px] font-medium text-slate-400">Pending</div>
+        <div id="kpi-pending" class="mt-1 text-xl font-semibold text-slate-200 tabular-nums">—</div>
+      </div>
+      <div class="rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
+        <div class="text-[11px] font-medium text-slate-400">Ready Drafts</div>
+        <div id="kpi-ready" class="mt-1 text-xl font-semibold text-sky-400 tabular-nums">—</div>
+      </div>
+      <div class="rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
+        <div class="text-[11px] font-medium text-slate-400">Sent (Step 1)</div>
+        <div id="kpi-sent" class="mt-1 text-xl font-semibold text-indigo-300 tabular-nums">—</div>
+      </div>
+      <div class="rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
+        <div class="text-[11px] font-medium text-slate-400">Follow-Ups</div>
+        <div id="kpi-fu" class="mt-1 text-xl font-semibold text-purple-300 tabular-nums">—</div>
+      </div>
+      <div class="rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
+        <div class="text-[11px] font-medium text-slate-400">Due Today</div>
+        <div id="kpi-due" class="mt-1 text-xl font-semibold text-amber-300 tabular-nums">—</div>
+      </div>
+      <div class="rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
+        <div class="text-[11px] font-medium text-slate-400">Replied</div>
+        <div id="kpi-replied" class="mt-1 text-xl font-semibold text-emerald-400 tabular-nums">—</div>
+      </div>
+      <div class="rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
+        <div class="text-[11px] font-medium text-slate-400">Opt-Out / Bounce</div>
+        <div id="kpi-stopped" class="mt-1 text-xl font-semibold text-rose-400 tabular-nums">—</div>
+      </div>
+    </section>
+
+    <!-- Job Controls + Live Log Console -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-4 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="text-xs text-slate-400" for="job-limit">Limit:</label>
+          <input id="job-limit" type="number" min="1" max="200" value="15"
+            class="w-20 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white tabular-nums focus:border-sky-500 focus:outline-none">
+
+          <label class="inline-flex items-center gap-1.5 text-xs text-slate-400 ml-1 cursor-pointer select-none">
+            <input id="job-force" type="checkbox" class="rounded border-slate-700 bg-slate-950 text-sky-500">
+            <span>--force (override UK hours)</span>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button data-cmd="RESEARCH" class="job-start-btn rounded-lg bg-sky-500/15 border border-sky-500/30 px-3 py-1.5 text-xs font-medium text-sky-300 hover:bg-sky-500/25 disabled:opacity-40">
+            Research
+          </button>
+          <button data-cmd="SEND" class="job-start-btn rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-40">
+            Send Email 1
+          </button>
+          <button data-cmd="FOLLOWUP" class="job-start-btn rounded-lg bg-purple-500/15 border border-purple-500/30 px-3 py-1.5 text-xs font-medium text-purple-300 hover:bg-purple-500/25 disabled:opacity-40">
+            Follow-Ups
+          </button>
+          <button data-cmd="CHECK" class="job-start-btn rounded-lg bg-amber-500/15 border border-amber-500/30 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/25 disabled:opacity-40">
+            Check Inbox
+          </button>
+          <button id="stop-job-btn" type="button" disabled
+            class="rounded-lg bg-rose-500/15 border border-rose-500/30 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/25 disabled:opacity-40">
+            Stop Job
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-slate-400 border-t border-slate-800/80 pt-3">
+        <div class="flex items-center gap-2">
+          <span id="job-status-dot" class="h-2 w-2 rounded-full bg-slate-600"></span>
+          <span id="job-status-text">Idle</span>
+        </div>
+        <button id="clear-logs-btn" type="button" class="text-slate-400 hover:text-white">Clear Console</button>
+      </div>
+
+      <div id="log-console" class="scroller h-52 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-slate-300 space-y-0.5"></div>
+    </section>
+
+    <!-- Data Workspace Tabs -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/50 overflow-hidden">
+      <div class="flex items-center gap-6 border-b border-slate-800 px-5" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="drafts" class="py-3 text-xs font-medium text-slate-400 hover:text-white">
+          Ready Drafts (<span id="tab-count-drafts">0</span>)
+        </button>
+        <button role="tab" aria-selected="false" data-tab="inbox" class="py-3 text-xs font-medium text-slate-400 hover:text-white">
+          Replies &amp; Activity (<span id="tab-count-inbox">0</span>)
+        </button>
+        <button role="tab" aria-selected="false" data-tab="activity" class="py-3 text-xs font-medium text-slate-400 hover:text-white">
+          Daily / Weekly Activity
+        </button>
+      </div>
+
+      <!-- Tab 1: Ready Drafts -->
+      <div id="panel-drafts" class="table-wrap scroller">
+        <table class="text-left text-xs">
+          <thead class="bg-slate-900 text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="px-4 py-2.5 font-medium">Row</th>
+              <th class="px-4 py-2.5 font-medium">School</th>
+              <th class="px-4 py-2.5 font-medium">Target Email</th>
+              <th class="px-4 py-2.5 font-medium">Offer</th>
+              <th class="px-4 py-2.5 font-medium">Draft Subject</th>
+              <th class="px-4 py-2.5 font-medium text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="drafts-tbody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+
+      <!-- Tab 2: Replies & Activity -->
+      <div id="panel-inbox" class="hidden table-wrap scroller">
+        <table class="text-left text-xs">
+          <thead class="bg-slate-900 text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="px-4 py-2.5 font-medium">Row</th>
+              <th class="px-4 py-2.5 font-medium">School</th>
+              <th class="px-4 py-2.5 font-medium">Email</th>
+              <th class="px-4 py-2.5 font-medium">Status</th>
+              <th class="px-4 py-2.5 font-medium">Snippet</th>
+            </tr>
+          </thead>
+          <tbody id="inbox-tbody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+
+      <!-- Tab 3: Daily / Weekly Activity -->
+      <div id="panel-activity" class="hidden p-5 space-y-6">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Weekly Scorecard Summary</h3>
+            <span class="text-[11px] text-slate-500">Synced to Google Sheet tab: Weekly scorecard</span>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th class="px-4 py-2.5 font-medium">Week Starting</th>
+                  <th class="px-4 py-2.5 font-medium">Intern</th>
+                  <th class="px-4 py-2.5 font-medium text-right">Verified</th>
+                  <th class="px-4 py-2.5 font-medium text-right">Email 1</th>
+                  <th class="px-4 py-2.5 font-medium text-right">Follow-ups</th>
+                  <th class="px-4 py-2.5 font-medium text-right">Replies</th>
+                  <th class="px-4 py-2.5 font-medium text-right">Opt-Outs</th>
+                  <th class="px-4 py-2.5 font-medium text-right">Bounces</th>
+                </tr>
+              </thead>
+              <tbody id="weekly-tbody" class="divide-y divide-slate-800/70 tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">My Daily Activity (Last 14 Days)</h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th class="px-4 py-2.5 font-medium">Date</th>
+                  <th class="px-4 py-2.5 font-medium text-right">Verified</th>
+                  <th class="px-4 py-2.5 font-medium text-right">Email 1</th>
+                  <th class="px-4 py-2.5 font-medium text-right">Follow-ups</th>
+                  <th class="px-4 py-2.5 font-medium text-right">Replies</th>
+                  <th class="px-4 py-2.5 font-medium text-right">Opt-Outs</th>
+                  <th class="px-4 py-2.5 font-medium text-right">Bounces</th>
+                </tr>
+              </thead>
+              <tbody id="daily-tbody" class="divide-y divide-slate-800/70 tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- EDIT DRAFT MODAL -->
+  <dialog id="draft-modal">
+    <form id="draft-form" class="rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 id="draft-modal-title" class="text-sm font-semibold text-white">Edit Draft</h2>
+          <p id="draft-modal-sub" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button type="button" data-close-modal="draft-modal" class="text-xs text-slate-400 hover:text-white">Close</button>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1">Subject</label>
+        <input id="edit-draft-subject" type="text" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-sky-500 focus:outline-none">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1">Body</label>
+        <textarea id="edit-draft-body" rows="10" required class="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-xs text-white leading-relaxed focus:border-sky-500 focus:outline-none"></textarea>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-close-modal="draft-modal" class="rounded-lg border border-slate-700 px-3.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800">Cancel</button>
+        <button type="submit" class="rounded-lg bg-sky-500 px-4 py-1.5 text-xs font-medium text-slate-950 hover:bg-sky-400">Save to Sheet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MY SETTINGS MODAL -->
+  <dialog id="settings-modal">
+    <form id="settings-form" class="rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto scroller">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-white">My Settings</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Credentials are encrypted at rest with AES-128 (Fernet).</p>
+        </div>
+        <button type="button" data-close-modal="settings-modal" class="text-xs text-slate-400 hover:text-white">Close</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block text-slate-300 mb-1">Display Name (Weekly Scorecard)</label>
+          <input id="set-display-name" type="text" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+        </div>
+        <div>
+          <label class="block text-slate-300 mb-1">Assigned Google Sheet Tab</label>
+          <select id="set-assigned-tab" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"></select>
+        </div>
+        <div>
+          <label class="block text-slate-300 mb-1">Sender Name</label>
+          <input id="set-sender-name" type="text" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+        </div>
+        <div>
+          <label class="block text-slate-300 mb-1">Sender Email</label>
+          <input id="set-sender-email" type="email" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+        </div>
+      </div>
+
+      <div class="border-t border-slate-800 pt-3">
+        <h3 class="text-xs font-semibold text-slate-300 mb-2">SMTP (Outbound)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="sm:col-span-2">
+            <label class="block text-slate-400 mb-1">SMTP Host</label>
+            <input id="set-smtp-host" type="text" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">SMTP Port</label>
+            <input id="set-smtp-port" type="number" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">SMTP Username</label>
+            <input id="set-smtp-user" type="text" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">SMTP Password <span id="smtp-saved-hint" class="text-emerald-400"></span></label>
+            <input id="set-smtp-pass" type="password" placeholder="Leave blank to keep saved" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          </div>
+          <div class="flex items-end pb-2">
+            <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
+              <input id="set-smtp-ssl" type="checkbox" class="rounded border-slate-700 bg-slate-950">
+              <span>Use SSL (port 465)</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-800 pt-3">
+        <h3 class="text-xs font-semibold text-slate-300 mb-2">IMAP (Reply &amp; Bounce Sync)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="sm:col-span-2">
+            <label class="block text-slate-400 mb-1">IMAP Host</label>
+            <input id="set-imap-host" type="text" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">IMAP Port</label>
+            <input id="set-imap-port" type="number" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">IMAP Username</label>
+            <input id="set-imap-user" type="text" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-slate-400 mb-1">IMAP Password <span id="imap-saved-hint" class="text-emerald-400"></span></label>
+            <input id="set-imap-pass" type="password" placeholder="Leave blank to keep saved" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          </div>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-800 pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs items-center">
+        <div>
+          <label class="block text-slate-400 mb-1">Change Login Password (optional)</label>
+          <input id="set-new-pass" type="password" placeholder="Leave blank to keep current" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+        </div>
+        <div class="pt-4">
+          <label class="inline-flex items-center gap-2 text-amber-300 cursor-pointer">
+            <input id="set-dry-run" type="checkbox" class="rounded border-slate-700 bg-slate-950">
+            <span>Enable DRY_RUN mode (safe testing)</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="test-conn-result" class="hidden rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs space-y-1"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <button type="button" id="test-conn-btn"
+          class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-3.5 py-1.5 text-xs font-medium text-sky-300 hover:bg-sky-500/20">
+          Test SMTP &amp; IMAP
+        </button>
+        <div class="flex gap-2">
+          <button type="button" data-close-modal="settings-modal" class="rounded-lg border border-slate-700 px-3.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800">Cancel</button>
+          <button type="submit" class="rounded-lg bg-sky-500 px-4 py-1.5 text-xs font-medium text-slate-950 hover:bg-sky-400">Save Settings</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ADMIN USERS MODAL -->
+  <dialog id="admin-modal">
+    <div class="rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto scroller">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Team Accounts (Admin)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Create and manage accounts for your 3 outreach teammates.</p>
+        </div>
+        <button type="button" data-close-modal="admin-modal" class="text-xs text-slate-400 hover:text-white">Close</button>
+      </div>
+
+      <form id="admin-create-form" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs border border-slate-800 rounded-xl p-3 bg-slate-950/60">
+        <input id="adm-username" type="text" placeholder="Username / email" required class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white">
+        <input id="adm-display" type="text" placeholder="Display name" required class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white">
+        <input id="adm-password" type="password" placeholder="Password (min 6)" required minlength="6" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white">
+        <select id="adm-tab" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"></select>
+        <button type="submit" class="rounded-lg bg-violet-500 px-3 py-1.5 font-medium text-white hover:bg-violet-400">Add User</button>
+      </form>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-800">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="px-3 py-2 font-medium">Username</th>
+              <th class="px-3 py-2 font-medium">Display Name</th>
+              <th class="px-3 py-2 font-medium">Role</th>
+              <th class="px-3 py-2 font-medium">Assigned Tab</th>
+              <th class="px-3 py-2 font-medium">Mode</th>
+              <th class="px-3 py-2 font-medium text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="admin-users-tbody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const state = {
+      user: null,
+      validTabs: [],
+      drafts: [],
+      editingRow: null,
+      sse: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg, isError = false) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.className = `fixed bottom-5 right-5 z-50 max-w-sm rounded-lg border px-4 py-3 text-xs shadow-2xl backdrop-blur ${
+        isError ? "border-rose-500/40 bg-rose-950/90 text-rose-200" : "border-slate-700 bg-slate-900/95 text-slate-100"
+      }`;
+      el.classList.remove("hidden");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add("hidden"), 4200);
+    }
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options,
+      });
+      if (res.status === 401) {
+        showLogin();
+        throw new Error("Session expired. Please sign in.");
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
+    function showLogin() {
+      if (state.sse) { state.sse.close(); state.sse = null; }
+      $("app-view").classList.add("hidden");
+      $("login-view").classList.remove("hidden");
+    }
+
+    function showApp() {
+      $("login-view").classList.add("hidden");
+      $("app-view").classList.remove("hidden");
+    }
+
+    function renderUserHeader(user) {
+      state.user = user;
+      $("user-badge").textContent = `${user.display_name} (${user.role})`;
+      $("tab-badge").textContent = user.assigned_tab;
+      $("open-admin-btn").classList.toggle("hidden", user.role !== "admin");
+      updateDryRunBadge(user.dry_run);
+    }
+
+    function updateDryRunBadge(dryRun) {
+      const btn = $("dry-run-toggle-btn");
+      const dot = $("dry-run-dot");
+      const lbl = $("dry-run-label");
+      if (dryRun) {
+        btn.className = "inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20 disabled:opacity-40";
+        dot.className = "h-1.5 w-1.5 rounded-full bg-amber-400";
+        lbl.textContent = "Dry Run";
+      } else {
+        btn.className = "inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-40";
+        dot.className = "h-1.5 w-1.5 rounded-full bg-emerald-400";
+        lbl.textContent = "Live SMTP";
+      }
+    }
+
+    function updateClockUI(clock) {
+      if (!clock) return;
+      $("uk-time").textContent = clock.time_str;
+      $("uk-hours-label").textContent = clock.within_hours ? "Within UK Hours" : "Outside UK Hours";
+      $("uk-hours-dot").className = `h-2 w-2 rounded-full ${clock.within_hours ? "bg-emerald-400" : "bg-amber-400"}`;
+    }
+
+    function updateJobUI(job) {
+      if (!job) return;
+      const running = Boolean(job.running);
+      document.querySelectorAll(".job-start-btn").forEach((b) => (b.disabled = running));
+      $("stop-job-btn").disabled = !running;
+      $("dry-run-toggle-btn").disabled = running;
+      $("job-status-dot").className = `h-2 w-2 rounded-full ${running ? "bg-sky-400 animate-pulse" : "bg-slate-600"}`;
+      $("job-status-text").textContent = running
+        ? `Running: ${job.command} (PID ${job.pid || "?"})`
+        : job.command
+        ? `Last: ${job.command} (exit ${job.exit_code ?? 0})`
+        : "Idle";
+    }
+
+    function appendLogEntry(entry) {
+      const box = $("log-console");
+      const line = document.createElement("div");
+      const color =
+        entry.kind === "error" ? "text-rose-400" :
+        entry.kind === "warn" ? "text-amber-300" :
+        entry.kind === "success" ? "text-emerald-300" :
+        entry.kind === "system" ? "text-sky-300" : "text-slate-300";
+      line.className = color;
+      line.textContent = `[${entry.ts}] ${entry.text}`;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function connectSSE() {
+      if (state.sse) state.sse.close();
+      const sse = new EventSource("/api/jobs/stream");
+      state.sse = sse;
+
+      sse.addEventListener("status", (ev) => {
+        const job = JSON.parse(ev.data);
+        updateJobUI(job);
+        if (!job.running && job.finished_at) {
+          loadDashboard();
+          loadActivity();
+        }
+      });
+
+      sse.addEventListener("log", (ev) => {
+        appendLogEntry(JSON.parse(ev.data));
+      });
+
+      sse.addEventListener("clear", () => {
+        $("log-console").innerHTML = "";
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadDashboard() {
+      try {
+        const data = await apiFetch("/api/dashboard");
+        renderUserHeader(data.user);
+        updateClockUI(data.uk_clock);
+        updateJobUI(data.job);
+
+        const k = data.kpis;
+        $("kpi-total").textContent = k.total_rows;
+        $("kpi-pending").textContent = k.pending;
+        $("kpi-ready").textContent = k.researched_ready;
+        $("kpi-sent").textContent = k.sent;
+        $("kpi-fu").textContent = k.followup1 + k.followup2;
+        $("kpi-due").textContent = k.due_today;
+        $("kpi-replied").textContent = k.replied;
+        $("kpi-stopped").textContent = k.opt_out + k.bounced;
+
+        state.drafts = data.ready_drafts || [];
+        $("tab-count-drafts").textContent = state.drafts.length;
+        $("drafts-tbody").innerHTML = state.drafts.length
+          ? state.drafts.map((d) => `
+              <tr class="hover:bg-slate-800/30">
+                <td class="px-4 py-2.5 text-slate-400 tabular-nums">#${d.row_number}</td>
+                <td class="px-4 py-2.5 font-medium text-white">${escapeHtml(d.school_name)}</td>
+                <td class="px-4 py-2.5 text-slate-300">${escapeHtml(d.email)}</td>
+                <td class="px-4 py-2.5 text-sky-300">${escapeHtml(d.recommended_offer || "—")}</td>
+                <td class="px-4 py-2.5 text-slate-300 max-w-xs truncate">${escapeHtml(d.draft_subject)}</td>
+                <td class="px-4 py-2.5 text-right">
+                  <button type="button" onclick="openDraftModal(${d.row_number})" class="text-sky-400 hover:text-sky-300 font-medium">Edit</button>
+                </td>
+              </tr>`).join("")
+          : `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No researched drafts ready to send.</td></tr>`;
+
+        const act = data.activity || [];
+        $("tab-count-inbox").textContent = act.length;
+        $("inbox-tbody").innerHTML = act.length
+          ? act.map((a) => `
+              <tr class="hover:bg-slate-800/30">
+                <td class="px-4 py-2.5 text-slate-400 tabular-nums">#${a.row_number}</td>
+                <td class="px-4 py-2.5 font-medium text-white">${escapeHtml(a.school_name)}</td>
+                <td class="px-4 py-2.5 text-slate-300">${escapeHtml(a.email)}</td>
+                <td class="px-4 py-2.5 font-medium ${a.outreach_status === "Replied" ? "text-emerald-400" : "text-rose-400"}">${escapeHtml(a.outreach_status)}</td>
+                <td class="px-4 py-2.5 text-slate-400 max-w-md truncate">${escapeHtml(a.reply_snippet || "—")}</td>
+              </tr>`).join("")
+          : `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">No replies, opt-outs, or bounces recorded yet.</td></tr>`;
+      } catch (err) {
+        if (!String(err.message).includes("Session expired")) {
+          showToast(err.message, true);
+        }
+      }
+    }
+
+    async function loadActivity() {
+      try {
+        const data = await apiFetch("/api/activity");
+        $("weekly-tbody").innerHTML = data.weekly.length
+          ? data.weekly.map((w) => `
+              <tr>
+                <td class="px-4 py-2 text-slate-300">${escapeHtml(w.week_starting)}</td>
+                <td class="px-4 py-2 font-medium text-white">${escapeHtml(w.display_name)}</td>
+                <td class="px-4 py-2 text-right text-sky-300">${w.verified}</td>
+                <td class="px-4 py-2 text-right text-indigo-300">${w.email_1}</td>
+                <td class="px-4 py-2 text-right text-purple-300">${w.followup}</td>
+                <td class="px-4 py-2 text-right text-emerald-400">${w.reply}</td>
+                <td class="px-4 py-2 text-right text-amber-300">${w.opt_out}</td>
+                <td class="px-4 py-2 text-right text-rose-400">${w.bounce}</td>
+              </tr>`).join("")
+          : `<tr><td colspan="8" class="px-4 py-4 text-center text-slate-500">No weekly activity logged yet.</td></tr>`;
+
+        $("daily-tbody").innerHTML = data.daily.length
+          ? data.daily.map((d) => `
+              <tr>
+                <td class="px-4 py-2 text-slate-300">${escapeHtml(d.date)}</td>
+                <td class="px-4 py-2 text-right text-sky-300">${d.verified}</td>
+                <td class="px-4 py-2 text-right text-indigo-300">${d.email_1}</td>
+                <td class="px-4 py-2 text-right text-purple-300">${d.followup}</td>
+                <td class="px-4 py-2 text-right text-emerald-400">${d.reply}</td>
+                <td class="px-4 py-2 text-right text-amber-300">${d.opt_out}</td>
+                <td class="px-4 py-2 text-right text-rose-400">${d.bounce}</td>
+              </tr>`).join("")
+          : `<tr><td colspan="7" class="px-4 py-4 text-center text-slate-500">No daily activity logged yet.</td></tr>`;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    window.openDraftModal = (rowNum) => {
+      const draft = state.drafts.find((d) => d.row_number === rowNum);
+      if (!draft) return;
+      state.editingRow = rowNum;
+      $("draft-modal-title").textContent = `Edit Draft — Row #${rowNum}`;
+      $("draft-modal-sub").textContent = `${draft.school_name} (${draft.email})`;
+      $("edit-draft-subject").value = draft.draft_subject;
+      $("edit-draft-body").value = draft.draft_body;
+      $("draft-modal").showModal();
+    };
+
+    async function openSettingsModal() {
+      const data = await apiFetch("/api/settings");
+      const s = data.settings;
+      const tabSel = $("set-assigned-tab");
+      tabSel.innerHTML = data.valid_tabs.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+
+      $("set-display-name").value = s.display_name || "";
+      tabSel.value = s.assigned_tab || data.valid_tabs[0];
+      $("set-sender-name").value = s.sender_name || "";
+      $("set-sender-email").value = s.sender_email || "";
+      $("set-smtp-host").value = s.smtp_host || "smtp.hostinger.com";
+      $("set-smtp-port").value = s.smtp_port || 465;
+      $("set-smtp-ssl").checked = Boolean(s.smtp_use_ssl);
+      $("set-smtp-user").value = s.smtp_user || "";
+      $("set-smtp-pass").value = "";
+      $("smtp-saved-hint").textContent = s.has_smtp_password ? "(saved)" : "(not set)";
+
+      $("set-imap-host").value = s.imap_host || "imap.hostinger.com";
+      $("set-imap-port").value = s.imap_port || 993;
+      $("set-imap-user").value = s.imap_user || "";
+      $("set-imap-pass").value = "";
+      $("imap-saved-hint").textContent = s.has_imap_password ? "(saved)" : "(not set)";
+
+      $("set-new-pass").value = "";
+      $("set-dry-run").checked = Boolean(s.dry_run);
+      $("test-conn-result").classList.add("hidden");
+      $("settings-modal").showModal();
+    }
+
+    async function loadAdminUsers() {
+      const data = await apiFetch("/api/admin/users");
+      $("adm-tab").innerHTML = data.valid_tabs.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+      $("admin-users-tbody").innerHTML = data.users.map((u) => `
+        <tr>
+          <td class="px-3 py-2 text-white font-medium">${escapeHtml(u.username)}</td>
+          <td class="px-3 py-2 text-slate-300">${escapeHtml(u.display_name)}</td>
+          <td class="px-3 py-2 text-violet-300">${escapeHtml(u.role)}</td>
+          <td class="px-3 py-2 text-slate-300">${escapeHtml(u.assigned_tab)}</td>
+          <td class="px-3 py-2">${u.dry_run ? '<span class="text-amber-300">Dry Run</span>' : '<span class="text-emerald-300">Live</span>'}</td>
+          <td class="px-3 py-2 text-right">
+            ${u.id !== state.user.id ? `<button type="button" onclick="deleteUser(${u.id})" class="text-rose-400 hover:text-rose-300">Delete</button>` : '<span class="text-slate-600">You</span>'}
+          </td>
+        </tr>`).join("");
+    }
+
+    window.deleteUser = async (id) => {
+      if (!confirm("Delete this user account?")) return;
+      try {
+        await apiFetch(`/api/admin/users/${id}`, { method: "DELETE" });
+        showToast("User deleted.");
+        loadAdminUsers();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+
+    // Event Listeners
+    $("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("login-error").classList.add("hidden");
+      try {
+        const data = await apiFetch("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            username: $("login-username").value.trim(),
+            password: $("login-password").value,
+          }),
+        });
+        state.validTabs = data.valid_tabs || [];
+        renderUserHeader(data.user);
+        showApp();
+        connectSSE();
+        loadDashboard();
+        loadActivity();
+      } catch (err) {
+        $("login-error").textContent = err.message;
+        $("login-error").classList.remove("hidden");
+      }
+    });
+
+    $("logout-btn").addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST" });
+      showLogin();
+    });
+
+    $("refresh-btn").addEventListener("click", () => {
+      loadDashboard();
+      loadActivity();
+    });
+
+    $("dry-run-toggle-btn").addEventListener("click", async () => {
+      try {
+        const nextVal = !state.user.dry_run;
+        const data = await apiFetch("/api/settings/dry-run", {
+          method: "POST",
+          body: JSON.stringify({ dry_run: nextVal }),
+        });
+        state.user.dry_run = data.dry_run;
+        updateDryRunBadge(data.dry_run);
+        showToast(data.dry_run ? "Switched to Dry Run mode." : "Switched to LIVE SMTP mode.");
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    $("sync-scorecard-btn").addEventListener("click", async () => {
+      try {
+        const data = await apiFetch("/api/scorecard/sync", { method: "POST" });
+        showToast(`Synced ${data.rows.length} Weekly scorecard row(s).`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    document.querySelectorAll(".job-start-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const cmd = btn.dataset.cmd;
+        const limit = parseInt($("job-limit").value, 10) || 15;
+        const force = $("job-force").checked;
+        try {
+          const job = await apiFetch("/api/jobs/start", {
+            method: "POST",
+            body: JSON.stringify({ command: cmd, limit, force }),
+          });
+          updateJobUI(job);
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+
+    $("stop-job-btn").addEventListener("click", async () => {
+      try {
+        await apiFetch("/api/jobs/stop", { method: "POST" });
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    $("clear-logs-btn").addEventListener("click", async () => {
+      await apiFetch("/api/jobs/clear-logs", { method: "POST" });
+    });
+
+    document.querySelectorAll('[role="tab"]').forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll('[role="tab"]').forEach((t) => t.setAttribute("aria-selected", "false"));
+        tab.setAttribute("aria-selected", "true");
+        const target = tab.dataset.tab;
+        ["drafts", "inbox", "activity"].forEach((p) => {
+          $(`panel-${p}`).classList.toggle("hidden", p !== target);
+        });
+        if (target === "activity") loadActivity();
+      });
+    });
+
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => $(btn.dataset.closeModal).close());
+    });
+
+    $("draft-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await apiFetch(`/api/drafts/${state.editingRow}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            draft_subject: $("edit-draft-subject").value,
+            draft_body: $("edit-draft-body").value,
+          }),
+        });
+        $("draft-modal").close();
+        showToast(`Saved Row #${state.editingRow} to Google Sheets.`);
+        loadDashboard();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    $("open-settings-btn").addEventListener("click", openSettingsModal);
+
+    $("test-conn-btn").addEventListener("click", async () => {
+      const box = $("test-conn-result");
+      box.classList.remove("hidden");
+      box.innerHTML = `<div class="text-slate-400">Testing SMTP and IMAP connections...</div>`;
+      try {
+        const res = await apiFetch("/api/settings/test-connection", {
+          method: "POST",
+          body: JSON.stringify({
+            smtp_host: $("set-smtp-host").value,
+            smtp_port: parseInt($("set-smtp-port").value, 10) || 465,
+            smtp_use_ssl: $("set-smtp-ssl").checked,
+            smtp_user: $("set-smtp-user").value,
+            smtp_password: $("set-smtp-pass").value || null,
+            imap_host: $("set-imap-host").value,
+            imap_port: parseInt($("set-imap-port").value, 10) || 993,
+            imap_user: $("set-imap-user").value,
+            imap_password: $("set-imap-pass").value || null,
+          }),
+        });
+        box.innerHTML = `
+          <div class="${res.smtp.ok ? "text-emerald-400" : "text-rose-400"}">
+            SMTP: ${res.smtp.ok ? "PASS" : "FAIL"} — ${escapeHtml(res.smtp.detail)}
+          </div>
+          <div class="${res.imap.ok ? "text-emerald-400" : "text-rose-400"}">
+            IMAP: ${res.imap.ok ? "PASS" : "FAIL"} — ${escapeHtml(res.imap.detail)}
+          </div>`;
+      } catch (err) {
+        box.innerHTML = `<div class="text-rose-400">${escapeHtml(err.message)}</div>`;
+      }
+    });
+
+    $("settings-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiFetch("/api/settings", {
+          method: "PUT",
+          body: JSON.stringify({
+            display_name: $("set-display-name").value,
+            assigned_tab: $("set-assigned-tab").value,
+            sender_name: $("set-sender-name").value,
+            sender_email: $("set-sender-email").value,
+            smtp_host: $("set-smtp-host").value,
+            smtp_port: parseInt($("set-smtp-port").value, 10) || 465,
+            smtp_use_ssl: $("set-smtp-ssl").checked,
+            smtp_user: $("set-smtp-user").value,
+            smtp_password: $("set-smtp-pass").value,
+            imap_host: $("set-imap-host").value,
+            imap_port: parseInt($("set-imap-port").value, 10) || 993,
+            imap_user: $("set-imap-user").value,
+            imap_password: $("set-imap-pass").value,
+            dry_run: $("set-dry-run").checked,
+            new_password: $("set-new-pass").value,
+          }),
+        });
+        $("settings-modal").close();
+        renderUserHeader(res.settings);
+        showToast("Settings saved.");
+        loadDashboard();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    $("open-admin-btn").addEventListener("click", async () => {
+      await loadAdminUsers();
+      $("admin-modal").showModal();
+    });
+
+    $("admin-create-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await apiFetch("/api/admin/users", {
+          method: "POST",
+          body: JSON.stringify({
+            username: $("adm-username").value.trim(),
+            display_name: $("adm-display").value.trim(),
+            password: $("adm-password").value,
+            role: "intern",
+            assigned_tab: $("adm-tab").value,
+          }),
+        });
+        $("adm-username").value = "";
+        $("adm-display").value = "";
+        $("adm-password").value = "";
+        showToast("User created.");
+        loadAdminUsers();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    // Periodic UK clock poll
+    setInterval(async () => {
+      if (!state.user) return;
+      try {
+        const c = await apiFetch("/api/clock");
+        updateClockUI(c.uk_clock);
+        updateDryRunBadge(c.dry_run);
+      } catch (_) {}
+    }, 30000);
+
+    // Boot
+    (async () => {
+      try {
+        const me = await apiFetch("/api/me");
+        state.validTabs = me.valid_tabs || [];
+        renderUserHeader(me.user);
+        showApp();
+        connectSSE();
+        loadDashboard();
+        loadActivity();
+      } catch (_) {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+</html>
