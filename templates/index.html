@@ -1,97 +1,151 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark">
-  <title>UK Schools Outreach</title>
+  <title>Techmire Outreach — UK Schools</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
   <style>
     :root {
       color-scheme: dark;
       accent-color: #38bdf8;
-      --scrollbar-thumb: #2a3242;
-      --scrollbar-track: #0b0e14;
-      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-    }
-
-    @supports not (scrollbar-color: auto) {
-      .scroller { scrollbar-width: auto; }
-      .scroller::-webkit-scrollbar { width: 8px; height: 8px; }
-      .scroller::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 99px; }
-      .scroller::-webkit-scrollbar-track { background: var(--scrollbar-track); }
     }
 
     body {
-      background: #0b0e14;
-      color: #e5e7eb;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: #07090f;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(56, 189, 248, 0.10), transparent),
+        radial-gradient(ellipse 60% 40% at 90% 0%, rgba(139, 92, 246, 0.06), transparent);
+      color: #e2e8f0;
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
     }
 
     .tabular-nums { font-variant-numeric: tabular-nums; }
 
-    [role="tab"] { position: relative; }
+    /* Custom subtle scrollbars */
+    .scroller::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroller::-webkit-scrollbar-track { background: transparent; }
+    .scroller::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.18); border-radius: 9999px; }
+    .scroller::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.32); }
+
+    /* Accessible tabs */
+    [role="tab"] { position: relative; transition: color 0.15s ease; }
     [role="tab"][aria-selected="true"] { color: #f8fafc; }
     [role="tab"][aria-selected="true"]::after {
       content: "";
       position: absolute;
       inset: auto 0 -1px;
-      border-block-end: 2px solid #38bdf8;
+      height: 2px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      border-radius: 2px 2px 0 0;
     }
 
+    /* Sticky table header */
     .table-wrap {
       overflow: auto;
       max-inline-size: 100%;
-      max-block-size: min(480px, 60vh);
-      container-type: inline-size;
+      max-block-size: min(460px, 58vh);
     }
     .table-wrap table { border-collapse: separate; border-spacing: 0; width: 100%; }
-    .table-wrap thead { position: sticky; inset-block-start: 0; z-index: 2; }
+    .table-wrap thead { position: sticky; top: 0; z-index: 10; }
 
+    /* Native modal dialog */
     dialog {
       background: transparent;
       color: inherit;
       padding: 0;
       border: 0;
-      max-inline-size: min(720px, 94vw);
+      max-inline-size: min(740px, 94vw);
       width: 100%;
+      margin: auto;
     }
-    dialog[open] { display: flex; flex-direction: column; }
-    dialog:modal { overscroll-behavior: contain; }
+    dialog[open] {
+      display: flex;
+      flex-direction: column;
+      animation: modalIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
     dialog::backdrop {
-      background: rgb(5 8 15 / 0.78);
-      backdrop-filter: blur(4px);
-      overflow: hidden;
-      overscroll-behavior: contain;
+      background: rgba(3, 6, 12, 0.78);
+      backdrop-filter: blur(8px);
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.985); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Surface card helper */
+    .glass-card {
+      background: rgba(13, 17, 26, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(16px);
     }
   </style>
 </head>
-<body class="min-h-screen antialiased">
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-100">
 
-  <!-- Toast Banner -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-lg border border-slate-700 bg-slate-900/95 px-4 py-3 text-xs text-slate-100 shadow-2xl backdrop-blur"></div>
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl border px-4 py-3 text-xs font-medium shadow-2xl backdrop-blur-xl transition-all"></div>
 
   <!-- LOGIN VIEW -->
-  <main id="login-view" class="hidden min-h-screen flex items-center justify-center px-4">
-    <div class="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900/80 p-7 shadow-2xl">
-      <div class="mb-6">
-        <h1 class="text-lg font-semibold tracking-tight text-white">UK Schools Outreach</h1>
-        <p class="mt-1 text-xs text-slate-400">Sign in to access your assigned tab and mailbox.</p>
+  <main id="login-view" class="hidden min-h-screen flex items-center justify-center px-4 py-12">
+    <div class="w-full max-w-[400px] glass-card rounded-2xl p-8 relative overflow-hidden">
+      <div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-400/50 to-transparent"></div>
+
+      <div class="flex items-center gap-3 mb-7">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400/20 to-indigo-500/20 border border-sky-400/30 text-sky-300 shadow-inner">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-semibold tracking-tight text-white">UK Schools Outreach</h1>
+          <p class="text-xs text-slate-400">Techmire Solutions · Team Portal</p>
+        </div>
       </div>
+
       <form id="login-form" class="space-y-4">
         <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5" for="login-username">Username or Email</label>
-          <input id="login-username" type="text" required autocomplete="username"
-            class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none">
+          <label class="block text-xs font-medium text-slate-300 mb-1.5" for="login-username">Email or Username</label>
+          <input id="login-username" type="text" required autocomplete="username" placeholder="you@techmiresolutions.com"
+            class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition focus:border-sky-400/60 focus:ring-2 focus:ring-sky-400/20 focus:outline-none">
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1.5" for="login-password">Password</label>
-          <input id="login-password" type="password" required autocomplete="current-password"
-            class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none">
+          <div class="relative">
+            <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••"
+              class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-3.5 py-2.5 pr-10 text-sm text-white placeholder-slate-500 transition focus:border-sky-400/60 focus:ring-2 focus:ring-sky-400/20 focus:outline-none">
+            <button type="button" id="toggle-login-pw" tabindex="-1"
+              class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 hover:text-slate-300" title="Show/Hide password">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </button>
+          </div>
         </div>
-        <p id="login-error" class="hidden text-xs text-rose-400"></p>
+
+        <p id="login-error" class="hidden rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"></p>
+
         <button type="submit" id="login-submit-btn"
-          class="w-full rounded-lg bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 transition hover:bg-sky-400 disabled:opacity-50">
+          class="w-full rounded-xl bg-gradient-to-r from-sky-400 to-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-sky-500/20 transition hover:from-sky-300 hover:to-sky-400 active:scale-[0.99] disabled:opacity-50">
           Sign In
         </button>
       </form>
@@ -99,364 +153,426 @@
   </main>
 
   <!-- DASHBOARD VIEW -->
-  <div id="app-view" class="hidden mx-auto max-w-6xl px-5 py-8 space-y-6">
+  <div id="app-view" class="hidden min-h-screen flex flex-col">
 
-    <!-- Top Bar -->
-    <header class="flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <h1 class="text-lg font-semibold tracking-tight text-white">UK Schools Outreach</h1>
-          <span id="user-badge" class="rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-300"></span>
-          <span id="tab-badge" class="rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-0.5 text-[11px] font-medium text-slate-300"></span>
+    <!-- Sticky Glass Header -->
+    <header class="sticky top-0 z-30 border-b border-white/[0.06] bg-[#07090f]/80 backdrop-blur-xl">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400/20 to-indigo-500/20 border border-sky-400/25 text-sky-300">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white">UK Schools Outreach</h1>
+              <span id="user-badge" class="inline-flex items-center gap-1 rounded-full border border-sky-400/25 bg-sky-400/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-300"></span>
+              <span id="tab-badge" class="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-slate-300"></span>
+            </div>
+            <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-400 tabular-nums">
+              <span id="uk-hours-dot" class="h-1.5 w-1.5 rounded-full bg-slate-600"></span>
+              <span id="uk-time">Loading UK time...</span>
+              <span class="text-slate-600">•</span>
+              <span id="uk-hours-label" class="font-medium">Checking hours</span>
+            </p>
+          </div>
         </div>
-        <p class="mt-1 flex items-center gap-2 text-xs text-slate-400 tabular-nums">
-          <span id="uk-hours-dot" class="h-2 w-2 rounded-full bg-slate-600"></span>
-          <span id="uk-time">Loading UK time...</span>
-          <span class="text-slate-600">·</span>
-          <span id="uk-hours-label">Checking hours</span>
-        </p>
-      </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="dry-run-toggle-btn" type="button"
-          class="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20 disabled:opacity-40"
-          title="Click to switch between Safe Dry Run and Live Sending">
-          <span id="dry-run-dot" class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
-          <span id="dry-run-label">Dry Run</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="dry-run-toggle-btn" type="button"
+            class="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20 disabled:opacity-40"
+            title="Click to switch between Safe Dry Run and Live SMTP">
+            <span id="dry-run-dot" class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+            <span id="dry-run-label">Dry Run</span>
+          </button>
 
-        <button id="sync-scorecard-btn" type="button"
-          class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20">
-          Sync Scorecard
-        </button>
+          <button id="sync-scorecard-btn" type="button"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+            </svg>
+            Sync Scorecard
+          </button>
 
-        <button id="open-settings-btn" type="button"
-          class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800">
-          My Settings
-        </button>
+          <button id="open-settings-btn" type="button"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/[0.08]">
+            <svg class="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            My Settings
+          </button>
 
-        <button id="open-admin-btn" type="button"
-          class="hidden rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-1.5 text-xs font-medium text-violet-300 transition hover:bg-violet-500/20">
-          Admin
-        </button>
+          <button id="open-admin-btn" type="button"
+            class="hidden inline-flex items-center gap-1.5 rounded-xl border border-violet-500/25 bg-violet-500/10 px-3 py-1.5 text-xs font-medium text-violet-300 transition hover:bg-violet-500/20">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+            </svg>
+            Team
+          </button>
 
-        <button id="refresh-btn" type="button"
-          class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800">
-          Refresh
-        </button>
+          <button id="refresh-btn" type="button" title="Refresh sheet data"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/[0.08]">
+            <svg class="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            Refresh
+          </button>
 
-        <button id="logout-btn" type="button"
-          class="rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-400 transition hover:text-white hover:border-slate-700">
-          Logout
-        </button>
+          <button id="logout-btn" type="button" title="Sign out"
+            class="inline-flex items-center gap-1 rounded-xl border border-white/[0.06] bg-transparent px-2.5 py-1.5 text-xs font-medium text-slate-400 transition hover:bg-white/[0.05] hover:text-white">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+            </svg>
+            Logout
+          </button>
+        </div>
       </div>
     </header>
 
-    <!-- KPI Cards -->
-    <section class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
-      <div class="rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
-        <div class="text-[11px] font-medium text-slate-400">Total Leads</div>
-        <div id="kpi-total" class="mt-1 text-xl font-semibold text-white tabular-nums">—</div>
-      </div>
-      <div class="rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
-        <div class="text-[11px] font-medium text-slate-400">Pending</div>
-        <div id="kpi-pending" class="mt-1 text-xl font-semibold text-slate-200 tabular-nums">—</div>
-      </div>
-      <div class="rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
-        <div class="text-[11px] font-medium text-slate-400">Ready Drafts</div>
-        <div id="kpi-ready" class="mt-1 text-xl font-semibold text-sky-400 tabular-nums">—</div>
-      </div>
-      <div class="rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
-        <div class="text-[11px] font-medium text-slate-400">Sent (Step 1)</div>
-        <div id="kpi-sent" class="mt-1 text-xl font-semibold text-indigo-300 tabular-nums">—</div>
-      </div>
-      <div class="rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
-        <div class="text-[11px] font-medium text-slate-400">Follow-Ups</div>
-        <div id="kpi-fu" class="mt-1 text-xl font-semibold text-purple-300 tabular-nums">—</div>
-      </div>
-      <div class="rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
-        <div class="text-[11px] font-medium text-slate-400">Due Today</div>
-        <div id="kpi-due" class="mt-1 text-xl font-semibold text-amber-300 tabular-nums">—</div>
-      </div>
-      <div class="rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
-        <div class="text-[11px] font-medium text-slate-400">Replied</div>
-        <div id="kpi-replied" class="mt-1 text-xl font-semibold text-emerald-400 tabular-nums">—</div>
-      </div>
-      <div class="rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
-        <div class="text-[11px] font-medium text-slate-400">Opt-Out / Bounce</div>
-        <div id="kpi-stopped" class="mt-1 text-xl font-semibold text-rose-400 tabular-nums">—</div>
-      </div>
-    </section>
+    <!-- Main Container -->
+    <main class="mx-auto w-full max-w-7xl px-4 sm:px-6 py-7 space-y-6 flex-1">
 
-    <!-- Job Controls + Live Log Console -->
-    <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-4 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <label class="text-xs text-slate-400" for="job-limit">Limit:</label>
-          <input id="job-limit" type="number" min="1" max="200" value="15"
-            class="w-20 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white tabular-nums focus:border-sky-500 focus:outline-none">
-
-          <label class="inline-flex items-center gap-1.5 text-xs text-slate-400 ml-1 cursor-pointer select-none">
-            <input id="job-force" type="checkbox" class="rounded border-slate-700 bg-slate-950 text-sky-500">
-            <span>--force (override UK hours)</span>
-          </label>
+      <!-- KPI Cards -->
+      <section class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+        <div class="glass-card rounded-2xl p-4 transition hover:border-white/15">
+          <div class="text-[11px] font-medium text-slate-400">Total Leads</div>
+          <div id="kpi-total" class="mt-1.5 text-2xl font-semibold tracking-tight text-white tabular-nums">—</div>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <button data-cmd="RESEARCH" class="job-start-btn rounded-lg bg-sky-500/15 border border-sky-500/30 px-3 py-1.5 text-xs font-medium text-sky-300 hover:bg-sky-500/25 disabled:opacity-40">
-            Research
-          </button>
-          <button data-cmd="SEND" class="job-start-btn rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-40">
-            Send Email 1
-          </button>
-          <button data-cmd="FOLLOWUP" class="job-start-btn rounded-lg bg-purple-500/15 border border-purple-500/30 px-3 py-1.5 text-xs font-medium text-purple-300 hover:bg-purple-500/25 disabled:opacity-40">
-            Follow-Ups
-          </button>
-          <button data-cmd="CHECK" class="job-start-btn rounded-lg bg-amber-500/15 border border-amber-500/30 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/25 disabled:opacity-40">
-            Check Inbox
-          </button>
-          <button id="stop-job-btn" type="button" disabled
-            class="rounded-lg bg-rose-500/15 border border-rose-500/30 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/25 disabled:opacity-40">
-            Stop Job
-          </button>
+        <div class="glass-card rounded-2xl p-4 transition hover:border-white/15">
+          <div class="text-[11px] font-medium text-slate-400">Pending</div>
+          <div id="kpi-pending" class="mt-1.5 text-2xl font-semibold tracking-tight text-slate-200 tabular-nums">—</div>
         </div>
-      </div>
-
-      <div class="flex items-center justify-between text-xs text-slate-400 border-t border-slate-800/80 pt-3">
-        <div class="flex items-center gap-2">
-          <span id="job-status-dot" class="h-2 w-2 rounded-full bg-slate-600"></span>
-          <span id="job-status-text">Idle</span>
+        <div class="glass-card rounded-2xl p-4 transition hover:border-sky-400/25">
+          <div class="text-[11px] font-medium text-sky-300/80">Ready Drafts</div>
+          <div id="kpi-ready" class="mt-1.5 text-2xl font-semibold tracking-tight text-sky-400 tabular-nums">—</div>
         </div>
-        <button id="clear-logs-btn" type="button" class="text-slate-400 hover:text-white">Clear Console</button>
-      </div>
+        <div class="glass-card rounded-2xl p-4 transition hover:border-indigo-400/25">
+          <div class="text-[11px] font-medium text-indigo-300/80">Sent (Step 1)</div>
+          <div id="kpi-sent" class="mt-1.5 text-2xl font-semibold tracking-tight text-indigo-300 tabular-nums">—</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 transition hover:border-purple-400/25">
+          <div class="text-[11px] font-medium text-purple-300/80">Follow-Ups</div>
+          <div id="kpi-fu" class="mt-1.5 text-2xl font-semibold tracking-tight text-purple-300 tabular-nums">—</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 transition hover:border-amber-400/25">
+          <div class="text-[11px] font-medium text-amber-300/80">Due Today</div>
+          <div id="kpi-due" class="mt-1.5 text-2xl font-semibold tracking-tight text-amber-300 tabular-nums">—</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 transition hover:border-emerald-400/25">
+          <div class="text-[11px] font-medium text-emerald-300/80">Replied</div>
+          <div id="kpi-replied" class="mt-1.5 text-2xl font-semibold tracking-tight text-emerald-400 tabular-nums">—</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 transition hover:border-rose-400/25">
+          <div class="text-[11px] font-medium text-rose-300/80">Opt-Out / Bounce</div>
+          <div id="kpi-stopped" class="mt-1.5 text-2xl font-semibold tracking-tight text-rose-400 tabular-nums">—</div>
+        </div>
+      </section>
 
-      <div id="log-console" class="scroller h-52 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-slate-300 space-y-0.5"></div>
-    </section>
+      <!-- Automation Runner & Live Terminal -->
+      <section class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2 rounded-xl border border-white/10 bg-slate-950/70 px-3 py-1.5">
+              <label class="text-[11px] font-medium text-slate-400" for="job-limit">Batch</label>
+              <input id="job-limit" type="number" min="1" max="200" value="15"
+                class="w-14 bg-transparent text-xs font-semibold text-white tabular-nums focus:outline-none">
+            </div>
 
-    <!-- Data Workspace Tabs -->
-    <section class="rounded-2xl border border-slate-800 bg-slate-900/50 overflow-hidden">
-      <div class="flex items-center gap-6 border-b border-slate-800 px-5" role="tablist">
-        <button role="tab" aria-selected="true" data-tab="drafts" class="py-3 text-xs font-medium text-slate-400 hover:text-white">
-          Ready Drafts (<span id="tab-count-drafts">0</span>)
-        </button>
-        <button role="tab" aria-selected="false" data-tab="inbox" class="py-3 text-xs font-medium text-slate-400 hover:text-white">
-          Replies &amp; Activity (<span id="tab-count-inbox">0</span>)
-        </button>
-        <button role="tab" aria-selected="false" data-tab="activity" class="py-3 text-xs font-medium text-slate-400 hover:text-white">
-          Daily / Weekly Activity
-        </button>
-      </div>
-
-      <!-- Tab 1: Ready Drafts -->
-      <div id="panel-drafts" class="table-wrap scroller">
-        <table class="text-left text-xs">
-          <thead class="bg-slate-900 text-slate-400 border-b border-slate-800">
-            <tr>
-              <th class="px-4 py-2.5 font-medium">Row</th>
-              <th class="px-4 py-2.5 font-medium">School</th>
-              <th class="px-4 py-2.5 font-medium">Target Email</th>
-              <th class="px-4 py-2.5 font-medium">Offer</th>
-              <th class="px-4 py-2.5 font-medium">Draft Subject</th>
-              <th class="px-4 py-2.5 font-medium text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody id="drafts-tbody" class="divide-y divide-slate-800/70"></tbody>
-        </table>
-      </div>
-
-      <!-- Tab 2: Replies & Activity -->
-      <div id="panel-inbox" class="hidden table-wrap scroller">
-        <table class="text-left text-xs">
-          <thead class="bg-slate-900 text-slate-400 border-b border-slate-800">
-            <tr>
-              <th class="px-4 py-2.5 font-medium">Row</th>
-              <th class="px-4 py-2.5 font-medium">School</th>
-              <th class="px-4 py-2.5 font-medium">Email</th>
-              <th class="px-4 py-2.5 font-medium">Status</th>
-              <th class="px-4 py-2.5 font-medium">Snippet</th>
-            </tr>
-          </thead>
-          <tbody id="inbox-tbody" class="divide-y divide-slate-800/70"></tbody>
-        </table>
-      </div>
-
-      <!-- Tab 3: Daily / Weekly Activity -->
-      <div id="panel-activity" class="hidden p-5 space-y-6">
-        <div>
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Weekly Scorecard Summary</h3>
-            <span class="text-[11px] text-slate-500">Synced to Google Sheet tab: Weekly scorecard</span>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none hover:text-slate-200 transition">
+              <input id="job-force" type="checkbox" class="h-3.5 w-3.5 rounded border-white/20 bg-slate-950 text-sky-400 focus:ring-sky-400/30">
+              <span>Override UK hours (<code class="font-mono text-[11px] text-slate-300">--force</code>)</span>
+            </label>
           </div>
-          <div class="overflow-x-auto rounded-xl border border-slate-800">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
-                <tr>
-                  <th class="px-4 py-2.5 font-medium">Week Starting</th>
-                  <th class="px-4 py-2.5 font-medium">Intern</th>
-                  <th class="px-4 py-2.5 font-medium text-right">Verified</th>
-                  <th class="px-4 py-2.5 font-medium text-right">Email 1</th>
-                  <th class="px-4 py-2.5 font-medium text-right">Follow-ups</th>
-                  <th class="px-4 py-2.5 font-medium text-right">Replies</th>
-                  <th class="px-4 py-2.5 font-medium text-right">Opt-Outs</th>
-                  <th class="px-4 py-2.5 font-medium text-right">Bounces</th>
-                </tr>
-              </thead>
-              <tbody id="weekly-tbody" class="divide-y divide-slate-800/70 tabular-nums"></tbody>
-            </table>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button data-cmd="RESEARCH"
+              class="job-start-btn inline-flex items-center gap-1.5 rounded-xl bg-sky-500/15 border border-sky-400/30 px-3.5 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/25 active:scale-[0.98] disabled:opacity-40">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
+              Research
+            </button>
+            <button data-cmd="SEND"
+              class="job-start-btn inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 px-3.5 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25 active:scale-[0.98] disabled:opacity-40">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+              </svg>
+              Send Email 1
+            </button>
+            <button data-cmd="FOLLOWUP"
+              class="job-start-btn inline-flex items-center gap-1.5 rounded-xl bg-purple-500/15 border border-purple-400/30 px-3.5 py-2 text-xs font-semibold text-purple-300 transition hover:bg-purple-500/25 active:scale-[0.98] disabled:opacity-40">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+              </svg>
+              Follow-Ups
+            </button>
+            <button data-cmd="CHECK"
+              class="job-start-btn inline-flex items-center gap-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 px-3.5 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/25 active:scale-[0.98] disabled:opacity-40">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 13.5h3.86a2.25 2.25 0 012.012 1.244l.256.512a2.25 2.25 0 002.013 1.244h3.218a2.25 2.25 0 002.013-1.244l.256-.512a2.25 2.25 0 012.013-1.244h3.859m-19.5.338V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338a2.25 2.25 0 00-2.15-1.588H6.911a2.25 2.25 0 00-2.15 1.588L2.35 13.177a2.25 2.25 0 00-.1.661z" />
+              </svg>
+              Check Inbox
+            </button>
+            <button id="stop-job-btn" type="button" disabled
+              class="inline-flex items-center gap-1.5 rounded-xl bg-rose-500/15 border border-rose-400/30 px-3.5 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/25 disabled:opacity-35">
+              <span class="h-2 w-2 rounded-sm bg-rose-400"></span>
+              Stop
+            </button>
           </div>
         </div>
 
-        <div>
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">My Daily Activity (Last 14 Days)</h3>
-          <div class="overflow-x-auto rounded-xl border border-slate-800">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
-                <tr>
-                  <th class="px-4 py-2.5 font-medium">Date</th>
-                  <th class="px-4 py-2.5 font-medium text-right">Verified</th>
-                  <th class="px-4 py-2.5 font-medium text-right">Email 1</th>
-                  <th class="px-4 py-2.5 font-medium text-right">Follow-ups</th>
-                  <th class="px-4 py-2.5 font-medium text-right">Replies</th>
-                  <th class="px-4 py-2.5 font-medium text-right">Opt-Outs</th>
-                  <th class="px-4 py-2.5 font-medium text-right">Bounces</th>
-                </tr>
-              </thead>
-              <tbody id="daily-tbody" class="divide-y divide-slate-800/70 tabular-nums"></tbody>
-            </table>
+        <!-- Terminal Window -->
+        <div class="rounded-xl border border-white/[0.07] bg-[#05070c] overflow-hidden">
+          <div class="flex items-center justify-between border-b border-white/[0.06] bg-white/[0.02] px-3.5 py-2 text-[11px]">
+            <div class="flex items-center gap-2.5 text-slate-400">
+              <span id="job-status-dot" class="h-2 w-2 rounded-full bg-slate-600"></span>
+              <span id="job-status-text" class="font-medium">Idle</span>
+            </div>
+            <button id="clear-logs-btn" type="button" class="text-slate-500 hover:text-slate-200 transition">Clear Console</button>
+          </div>
+          <div id="log-console" class="scroller h-52 overflow-y-auto p-3.5 font-mono text-[11px] leading-relaxed text-slate-300 space-y-0.5"></div>
+        </div>
+      </section>
+
+      <!-- Data Workspace -->
+      <section class="glass-card rounded-2xl overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-5">
+          <div class="flex items-center gap-6" role="tablist">
+            <button role="tab" aria-selected="true" data-tab="drafts" class="py-3.5 text-xs font-medium text-slate-400 hover:text-white">
+              Ready Drafts <span id="tab-count-drafts" class="ml-1 rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-slate-300 tabular-nums">0</span>
+            </button>
+            <button role="tab" aria-selected="false" data-tab="inbox" class="py-3.5 text-xs font-medium text-slate-400 hover:text-white">
+              Replies &amp; Activity <span id="tab-count-inbox" class="ml-1 rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-slate-300 tabular-nums">0</span>
+            </button>
+            <button role="tab" aria-selected="false" data-tab="activity" class="py-3.5 text-xs font-medium text-slate-400 hover:text-white">
+              Daily / Weekly Activity
+            </button>
+          </div>
+
+          <div id="drafts-search-wrap" class="py-2">
+            <input id="drafts-search" type="search" placeholder="Filter drafts by school or email..."
+              class="w-56 rounded-lg border border-white/10 bg-slate-950/70 px-3 py-1 text-xs text-white placeholder-slate-500 focus:border-sky-400/50 focus:outline-none">
           </div>
         </div>
-      </div>
-    </section>
+
+        <!-- Tab 1: Ready Drafts -->
+        <div id="panel-drafts" class="table-wrap scroller">
+          <table class="text-left text-xs">
+            <thead class="bg-[#0b0f18] text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/[0.07]">
+              <tr>
+                <th class="px-5 py-3 font-medium">Row</th>
+                <th class="px-5 py-3 font-medium">School</th>
+                <th class="px-5 py-3 font-medium">Target Email</th>
+                <th class="px-5 py-3 font-medium">Offer</th>
+                <th class="px-5 py-3 font-medium">Draft Subject</th>
+                <th class="px-5 py-3 font-medium text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="drafts-tbody" class="divide-y divide-white/[0.05]"></tbody>
+          </table>
+        </div>
+
+        <!-- Tab 2: Replies & Activity -->
+        <div id="panel-inbox" class="hidden table-wrap scroller">
+          <table class="text-left text-xs">
+            <thead class="bg-[#0b0f18] text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/[0.07]">
+              <tr>
+                <th class="px-5 py-3 font-medium">Row</th>
+                <th class="px-5 py-3 font-medium">School</th>
+                <th class="px-5 py-3 font-medium">Email</th>
+                <th class="px-5 py-3 font-medium">Status</th>
+                <th class="px-5 py-3 font-medium">Snippet</th>
+              </tr>
+            </thead>
+            <tbody id="inbox-tbody" class="divide-y divide-white/[0.05]"></tbody>
+          </table>
+        </div>
+
+        <!-- Tab 3: Daily / Weekly Activity -->
+        <div id="panel-activity" class="hidden p-5 space-y-6">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Weekly Scorecard Summary</h3>
+              <span class="text-[11px] text-slate-500">Auto-synced to Google Sheet tab: <span class="text-slate-300">Weekly scorecard</span></span>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-white/[0.07]">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-[#0b0f18] text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/[0.07]">
+                  <tr>
+                    <th class="px-4 py-2.5 font-medium">Week Starting</th>
+                    <th class="px-4 py-2.5 font-medium">Intern</th>
+                    <th class="px-4 py-2.5 font-medium text-right">Verified</th>
+                    <th class="px-4 py-2.5 font-medium text-right">Email 1</th>
+                    <th class="px-4 py-2.5 font-medium text-right">Follow-ups</th>
+                    <th class="px-4 py-2.5 font-medium text-right">Replies</th>
+                    <th class="px-4 py-2.5 font-medium text-right">Opt-Outs</th>
+                    <th class="px-4 py-2.5 font-medium text-right">Bounces</th>
+                  </tr>
+                </thead>
+                <tbody id="weekly-tbody" class="divide-y divide-white/[0.05] tabular-nums"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-3">My Daily Activity (Last 14 Days)</h3>
+            <div class="overflow-x-auto rounded-xl border border-white/[0.07]">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-[#0b0f18] text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/[0.07]">
+                  <tr>
+                    <th class="px-4 py-2.5 font-medium">Date</th>
+                    <th class="px-4 py-2.5 font-medium text-right">Verified</th>
+                    <th class="px-4 py-2.5 font-medium text-right">Email 1</th>
+                    <th class="px-4 py-2.5 font-medium text-right">Follow-ups</th>
+                    <th class="px-4 py-2.5 font-medium text-right">Replies</th>
+                    <th class="px-4 py-2.5 font-medium text-right">Opt-Outs</th>
+                    <th class="px-4 py-2.5 font-medium text-right">Bounces</th>
+                  </tr>
+                </thead>
+                <tbody id="daily-tbody" class="divide-y divide-white/[0.05] tabular-nums"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
 
   <!-- EDIT DRAFT MODAL -->
   <dialog id="draft-modal">
-    <form id="draft-form" class="rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between">
+    <form id="draft-form" class="glass-card rounded-2xl p-6 space-y-4">
+      <div class="flex items-start justify-between">
         <div>
           <h2 id="draft-modal-title" class="text-sm font-semibold text-white">Edit Draft</h2>
           <p id="draft-modal-sub" class="text-xs text-slate-400 mt-0.5"></p>
         </div>
-        <button type="button" data-close-modal="draft-modal" class="text-xs text-slate-400 hover:text-white">Close</button>
+        <button type="button" data-close-modal="draft-modal" class="rounded-lg p-1 text-slate-400 hover:bg-white/[0.06] hover:text-white">✕</button>
       </div>
       <div>
-        <label class="block text-xs font-medium text-slate-300 mb-1">Subject</label>
-        <input id="edit-draft-subject" type="text" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-sky-500 focus:outline-none">
+        <label class="block text-xs font-medium text-slate-300 mb-1.5">Subject Line</label>
+        <input id="edit-draft-subject" type="text" required
+          class="w-full rounded-xl border border-white/10 bg-slate-950/80 px-3.5 py-2 text-xs text-white focus:border-sky-400/60 focus:outline-none">
       </div>
       <div>
-        <label class="block text-xs font-medium text-slate-300 mb-1">Body</label>
-        <textarea id="edit-draft-body" rows="10" required class="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-xs text-white leading-relaxed focus:border-sky-500 focus:outline-none"></textarea>
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="block text-xs font-medium text-slate-300">Email Body</label>
+          <span id="draft-word-count" class="text-[11px] text-slate-500 tabular-nums">0 words</span>
+        </div>
+        <textarea id="edit-draft-body" rows="10" required
+          class="w-full rounded-xl border border-white/10 bg-slate-950/80 p-3.5 text-xs text-white leading-relaxed focus:border-sky-400/60 focus:outline-none"></textarea>
       </div>
-      <div class="flex justify-end gap-2">
-        <button type="button" data-close-modal="draft-modal" class="rounded-lg border border-slate-700 px-3.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800">Cancel</button>
-        <button type="submit" class="rounded-lg bg-sky-500 px-4 py-1.5 text-xs font-medium text-slate-950 hover:bg-sky-400">Save to Sheet</button>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" data-close-modal="draft-modal" class="rounded-xl border border-white/10 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-white/[0.05]">Cancel</button>
+        <button type="submit" class="rounded-xl bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-300">Save to Sheet</button>
       </div>
     </form>
   </dialog>
 
   <!-- MY SETTINGS MODAL -->
   <dialog id="settings-modal">
-    <form id="settings-form" class="rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto scroller">
-      <div class="flex items-center justify-between">
+    <form id="settings-form" class="glass-card rounded-2xl p-6 space-y-5 max-h-[90vh] overflow-y-auto scroller">
+      <div class="flex items-start justify-between">
         <div>
           <h2 class="text-sm font-semibold text-white">My Settings</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Credentials are encrypted at rest with AES-128 (Fernet).</p>
+          <p class="text-xs text-slate-400 mt-0.5">SMTP &amp; IMAP passwords are encrypted at rest with Fernet (AES-128).</p>
         </div>
-        <button type="button" data-close-modal="settings-modal" class="text-xs text-slate-400 hover:text-white">Close</button>
+        <button type="button" data-close-modal="settings-modal" class="rounded-lg p-1 text-slate-400 hover:bg-white/[0.06] hover:text-white">✕</button>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
         <div>
-          <label class="block text-slate-300 mb-1">Display Name (Weekly Scorecard)</label>
-          <input id="set-display-name" type="text" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          <label class="block text-slate-300 mb-1.5">Display Name (Weekly Scorecard)</label>
+          <input id="set-display-name" type="text" required class="w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white focus:border-sky-400/60 focus:outline-none">
         </div>
         <div>
-          <label class="block text-slate-300 mb-1">Assigned Google Sheet Tab</label>
-          <select id="set-assigned-tab" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"></select>
+          <label class="block text-slate-300 mb-1.5">Assigned Google Sheet Tab</label>
+          <select id="set-assigned-tab" class="w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white focus:border-sky-400/60 focus:outline-none"></select>
         </div>
         <div>
-          <label class="block text-slate-300 mb-1">Sender Name</label>
-          <input id="set-sender-name" type="text" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          <label class="block text-slate-300 mb-1.5">Sender Name</label>
+          <input id="set-sender-name" type="text" class="w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white focus:border-sky-400/60 focus:outline-none">
         </div>
         <div>
-          <label class="block text-slate-300 mb-1">Sender Email</label>
-          <input id="set-sender-email" type="email" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          <label class="block text-slate-300 mb-1.5">Sender Email</label>
+          <input id="set-sender-email" type="email" class="w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white focus:border-sky-400/60 focus:outline-none">
         </div>
       </div>
 
-      <div class="border-t border-slate-800 pt-3">
-        <h3 class="text-xs font-semibold text-slate-300 mb-2">SMTP (Outbound)</h3>
+      <div class="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 space-y-3">
+        <h3 class="text-xs font-semibold text-slate-200">Outbound SMTP</h3>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           <div class="sm:col-span-2">
             <label class="block text-slate-400 mb-1">SMTP Host</label>
-            <input id="set-smtp-host" type="text" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+            <input id="set-smtp-host" type="text" class="w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white">
           </div>
           <div>
-            <label class="block text-slate-400 mb-1">SMTP Port</label>
-            <input id="set-smtp-port" type="number" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+            <label class="block text-slate-400 mb-1">Port</label>
+            <input id="set-smtp-port" type="number" class="w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white tabular-nums">
           </div>
           <div>
             <label class="block text-slate-400 mb-1">SMTP Username</label>
-            <input id="set-smtp-user" type="text" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+            <input id="set-smtp-user" type="text" class="w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white">
           </div>
           <div>
             <label class="block text-slate-400 mb-1">SMTP Password <span id="smtp-saved-hint" class="text-emerald-400"></span></label>
-            <input id="set-smtp-pass" type="password" placeholder="Leave blank to keep saved" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+            <input id="set-smtp-pass" type="password" placeholder="Leave blank to keep" class="w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white">
           </div>
           <div class="flex items-end pb-2">
             <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
-              <input id="set-smtp-ssl" type="checkbox" class="rounded border-slate-700 bg-slate-950">
-              <span>Use SSL (port 465)</span>
+              <input id="set-smtp-ssl" type="checkbox" class="rounded border-white/20 bg-slate-950 text-sky-400">
+              <span>Use SSL (465)</span>
             </label>
           </div>
         </div>
       </div>
 
-      <div class="border-t border-slate-800 pt-3">
-        <h3 class="text-xs font-semibold text-slate-300 mb-2">IMAP (Reply &amp; Bounce Sync)</h3>
+      <div class="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 space-y-3">
+        <h3 class="text-xs font-semibold text-slate-200">Inbound IMAP</h3>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           <div class="sm:col-span-2">
             <label class="block text-slate-400 mb-1">IMAP Host</label>
-            <input id="set-imap-host" type="text" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+            <input id="set-imap-host" type="text" class="w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white">
           </div>
           <div>
-            <label class="block text-slate-400 mb-1">IMAP Port</label>
-            <input id="set-imap-port" type="number" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+            <label class="block text-slate-400 mb-1">Port</label>
+            <input id="set-imap-port" type="number" class="w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white tabular-nums">
           </div>
           <div>
             <label class="block text-slate-400 mb-1">IMAP Username</label>
-            <input id="set-imap-user" type="text" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+            <input id="set-imap-user" type="text" class="w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white">
           </div>
           <div class="sm:col-span-2">
             <label class="block text-slate-400 mb-1">IMAP Password <span id="imap-saved-hint" class="text-emerald-400"></span></label>
-            <input id="set-imap-pass" type="password" placeholder="Leave blank to keep saved" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+            <input id="set-imap-pass" type="password" placeholder="Leave blank to keep" class="w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white">
           </div>
         </div>
       </div>
 
-      <div class="border-t border-slate-800 pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs items-center">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs items-center">
         <div>
           <label class="block text-slate-400 mb-1">Change Login Password (optional)</label>
-          <input id="set-new-pass" type="password" placeholder="Leave blank to keep current" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          <input id="set-new-pass" type="password" placeholder="Leave blank to keep current" class="w-full rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white">
         </div>
         <div class="pt-4">
           <label class="inline-flex items-center gap-2 text-amber-300 cursor-pointer">
-            <input id="set-dry-run" type="checkbox" class="rounded border-slate-700 bg-slate-950">
+            <input id="set-dry-run" type="checkbox" class="rounded border-white/20 bg-slate-950 text-amber-400">
             <span>Enable DRY_RUN mode (safe testing)</span>
           </label>
         </div>
       </div>
 
-      <div id="test-conn-result" class="hidden rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs space-y-1"></div>
+      <div id="test-conn-result" class="hidden rounded-xl border border-white/10 bg-slate-950/90 p-3.5 text-xs space-y-1.5"></div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
         <button type="button" id="test-conn-btn"
-          class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-3.5 py-1.5 text-xs font-medium text-sky-300 hover:bg-sky-500/20">
+          class="rounded-xl border border-sky-400/35 bg-sky-400/10 px-4 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-400/20">
           Test SMTP &amp; IMAP
         </button>
         <div class="flex gap-2">
-          <button type="button" data-close-modal="settings-modal" class="rounded-lg border border-slate-700 px-3.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800">Cancel</button>
-          <button type="submit" class="rounded-lg bg-sky-500 px-4 py-1.5 text-xs font-medium text-slate-950 hover:bg-sky-400">Save Settings</button>
+          <button type="button" data-close-modal="settings-modal" class="rounded-xl border border-white/10 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-white/[0.05]">Cancel</button>
+          <button type="submit" class="rounded-xl bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-300">Save Settings</button>
         </div>
       </div>
     </form>
@@ -464,36 +580,36 @@
 
   <!-- ADMIN USERS MODAL -->
   <dialog id="admin-modal">
-    <div class="rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto scroller">
-      <div class="flex items-center justify-between">
+    <div class="glass-card rounded-2xl p-6 space-y-5 max-h-[90vh] overflow-y-auto scroller">
+      <div class="flex items-start justify-between">
         <div>
-          <h2 class="text-sm font-semibold text-white">Team Accounts (Admin)</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Create and manage accounts for your 3 outreach teammates.</p>
+          <h2 class="text-sm font-semibold text-white">Team Accounts</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Create and manage accounts for your outreach teammates.</p>
         </div>
-        <button type="button" data-close-modal="admin-modal" class="text-xs text-slate-400 hover:text-white">Close</button>
+        <button type="button" data-close-modal="admin-modal" class="rounded-lg p-1 text-slate-400 hover:bg-white/[0.06] hover:text-white">✕</button>
       </div>
 
-      <form id="admin-create-form" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs border border-slate-800 rounded-xl p-3 bg-slate-950/60">
-        <input id="adm-username" type="text" placeholder="Username / email" required class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white">
-        <input id="adm-display" type="text" placeholder="Display name" required class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white">
-        <input id="adm-password" type="password" placeholder="Password (min 6)" required minlength="6" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white">
-        <select id="adm-tab" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"></select>
-        <button type="submit" class="rounded-lg bg-violet-500 px-3 py-1.5 font-medium text-white hover:bg-violet-400">Add User</button>
+      <form id="admin-create-form" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5">
+        <input id="adm-username" type="text" placeholder="Username / email" required class="rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white">
+        <input id="adm-display" type="text" placeholder="Display name" required class="rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white">
+        <input id="adm-password" type="password" placeholder="Password (min 6)" required minlength="6" class="rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white">
+        <select id="adm-tab" class="rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-white"></select>
+        <button type="submit" class="rounded-xl bg-violet-500 px-3 py-2 font-semibold text-white transition hover:bg-violet-400">Add User</button>
       </form>
 
-      <div class="overflow-x-auto rounded-xl border border-slate-800">
+      <div class="overflow-x-auto rounded-xl border border-white/[0.07]">
         <table class="w-full text-left text-xs">
-          <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
+          <thead class="bg-[#0b0f18] text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/[0.07]">
             <tr>
-              <th class="px-3 py-2 font-medium">Username</th>
-              <th class="px-3 py-2 font-medium">Display Name</th>
-              <th class="px-3 py-2 font-medium">Role</th>
-              <th class="px-3 py-2 font-medium">Assigned Tab</th>
-              <th class="px-3 py-2 font-medium">Mode</th>
-              <th class="px-3 py-2 font-medium text-right">Action</th>
+              <th class="px-3.5 py-2.5 font-medium">Username</th>
+              <th class="px-3.5 py-2.5 font-medium">Display Name</th>
+              <th class="px-3.5 py-2.5 font-medium">Role</th>
+              <th class="px-3.5 py-2.5 font-medium">Assigned Tab</th>
+              <th class="px-3.5 py-2.5 font-medium">Mode</th>
+              <th class="px-3.5 py-2.5 font-medium text-right">Action</th>
             </tr>
           </thead>
-          <tbody id="admin-users-tbody" class="divide-y divide-slate-800/70"></tbody>
+          <tbody id="admin-users-tbody" class="divide-y divide-white/[0.05]"></tbody>
         </table>
       </div>
     </div>
@@ -513,8 +629,10 @@
     function showToast(msg, isError = false) {
       const el = $("toast");
       el.textContent = msg;
-      el.className = `fixed bottom-5 right-5 z-50 max-w-sm rounded-lg border px-4 py-3 text-xs shadow-2xl backdrop-blur ${
-        isError ? "border-rose-500/40 bg-rose-950/90 text-rose-200" : "border-slate-700 bg-slate-900/95 text-slate-100"
+      el.className = `fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border px-4 py-3 text-xs font-medium shadow-2xl backdrop-blur-xl ${
+        isError
+          ? "border-rose-500/40 bg-rose-950/90 text-rose-200"
+          : "border-emerald-500/30 bg-slate-900/95 text-slate-100"
       }`;
       el.classList.remove("hidden");
       clearTimeout(el._timer);
@@ -550,7 +668,7 @@
 
     function renderUserHeader(user) {
       state.user = user;
-      $("user-badge").textContent = `${user.display_name} (${user.role})`;
+      $("user-badge").textContent = `${user.display_name} · ${user.role}`;
       $("tab-badge").textContent = user.assigned_tab;
       $("open-admin-btn").classList.toggle("hidden", user.role !== "admin");
       updateDryRunBadge(user.dry_run);
@@ -575,7 +693,8 @@
       if (!clock) return;
       $("uk-time").textContent = clock.time_str;
       $("uk-hours-label").textContent = clock.within_hours ? "Within UK Hours" : "Outside UK Hours";
-      $("uk-hours-dot").className = `h-2 w-2 rounded-full ${clock.within_hours ? "bg-emerald-400" : "bg-amber-400"}`;
+      $("uk-hours-label").className = `font-medium ${clock.within_hours ? "text-emerald-400" : "text-amber-400"}`;
+      $("uk-hours-dot").className = `h-1.5 w-1.5 rounded-full ${clock.within_hours ? "bg-emerald-400" : "bg-amber-400"}`;
     }
 
     function updateJobUI(job) {
@@ -586,9 +705,9 @@
       $("dry-run-toggle-btn").disabled = running;
       $("job-status-dot").className = `h-2 w-2 rounded-full ${running ? "bg-sky-400 animate-pulse" : "bg-slate-600"}`;
       $("job-status-text").textContent = running
-        ? `Running: ${job.command} (PID ${job.pid || "?"})`
+        ? `Running ${job.command} (PID ${job.pid || "?"})`
         : job.command
-        ? `Last: ${job.command} (exit ${job.exit_code ?? 0})`
+        ? `Last run: ${job.command} (exit ${job.exit_code ?? 0})`
         : "Idle";
     }
 
@@ -620,13 +739,8 @@
         }
       });
 
-      sse.addEventListener("log", (ev) => {
-        appendLogEntry(JSON.parse(ev.data));
-      });
-
-      sse.addEventListener("clear", () => {
-        $("log-console").innerHTML = "";
-      });
+      sse.addEventListener("log", (ev) => appendLogEntry(JSON.parse(ev.data)));
+      sse.addEventListener("clear", () => { $("log-console").innerHTML = ""; });
     }
 
     function escapeHtml(str) {
@@ -635,6 +749,38 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function renderDraftsTable(filterText = "") {
+      const q = filterText.trim().toLowerCase();
+      const items = q
+        ? state.drafts.filter((d) =>
+            (d.school_name || "").toLowerCase().includes(q) ||
+            (d.email || "").toLowerCase().includes(q) ||
+            (d.draft_subject || "").toLowerCase().includes(q)
+          )
+        : state.drafts;
+
+      $("drafts-tbody").innerHTML = items.length
+        ? items.map((d) => `
+            <tr class="transition hover:bg-white/[0.03]">
+              <td class="px-5 py-3 text-slate-500 font-mono text-[11px] tabular-nums">#${d.row_number}</td>
+              <td class="px-5 py-3 font-medium text-white">${escapeHtml(d.school_name)}</td>
+              <td class="px-5 py-3 text-slate-300">${escapeHtml(d.email)}</td>
+              <td class="px-5 py-3">
+                <span class="inline-flex rounded-md border border-sky-400/20 bg-sky-400/10 px-2 py-0.5 text-[11px] font-medium text-sky-300">
+                  ${escapeHtml(d.recommended_offer || "—")}
+                </span>
+              </td>
+              <td class="px-5 py-3 text-slate-300 max-w-xs truncate">${escapeHtml(d.draft_subject)}</td>
+              <td class="px-5 py-3 text-right">
+                <button type="button" onclick="openDraftModal(${d.row_number})"
+                  class="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-sky-300 transition hover:bg-sky-400/15 hover:border-sky-400/30">
+                  Edit Draft
+                </button>
+              </td>
+            </tr>`).join("")
+        : `<tr><td colspan="6" class="px-5 py-10 text-center text-slate-500">No matching researched drafts ready to send.</td></tr>`;
     }
 
     async function loadDashboard() {
@@ -656,32 +802,31 @@
 
         state.drafts = data.ready_drafts || [];
         $("tab-count-drafts").textContent = state.drafts.length;
-        $("drafts-tbody").innerHTML = state.drafts.length
-          ? state.drafts.map((d) => `
-              <tr class="hover:bg-slate-800/30">
-                <td class="px-4 py-2.5 text-slate-400 tabular-nums">#${d.row_number}</td>
-                <td class="px-4 py-2.5 font-medium text-white">${escapeHtml(d.school_name)}</td>
-                <td class="px-4 py-2.5 text-slate-300">${escapeHtml(d.email)}</td>
-                <td class="px-4 py-2.5 text-sky-300">${escapeHtml(d.recommended_offer || "—")}</td>
-                <td class="px-4 py-2.5 text-slate-300 max-w-xs truncate">${escapeHtml(d.draft_subject)}</td>
-                <td class="px-4 py-2.5 text-right">
-                  <button type="button" onclick="openDraftModal(${d.row_number})" class="text-sky-400 hover:text-sky-300 font-medium">Edit</button>
-                </td>
-              </tr>`).join("")
-          : `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No researched drafts ready to send.</td></tr>`;
+        renderDraftsTable($("drafts-search").value);
 
         const act = data.activity || [];
         $("tab-count-inbox").textContent = act.length;
         $("inbox-tbody").innerHTML = act.length
-          ? act.map((a) => `
-              <tr class="hover:bg-slate-800/30">
-                <td class="px-4 py-2.5 text-slate-400 tabular-nums">#${a.row_number}</td>
-                <td class="px-4 py-2.5 font-medium text-white">${escapeHtml(a.school_name)}</td>
-                <td class="px-4 py-2.5 text-slate-300">${escapeHtml(a.email)}</td>
-                <td class="px-4 py-2.5 font-medium ${a.outreach_status === "Replied" ? "text-emerald-400" : "text-rose-400"}">${escapeHtml(a.outreach_status)}</td>
-                <td class="px-4 py-2.5 text-slate-400 max-w-md truncate">${escapeHtml(a.reply_snippet || "—")}</td>
-              </tr>`).join("")
-          : `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">No replies, opt-outs, or bounces recorded yet.</td></tr>`;
+          ? act.map((a) => {
+              const badgeCls = a.outreach_status === "Replied"
+                ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-300"
+                : a.outreach_status === "Opt-Out"
+                ? "border-amber-400/25 bg-amber-400/10 text-amber-300"
+                : "border-rose-400/25 bg-rose-400/10 text-rose-300";
+              return `
+                <tr class="transition hover:bg-white/[0.03]">
+                  <td class="px-5 py-3 text-slate-500 font-mono text-[11px] tabular-nums">#${a.row_number}</td>
+                  <td class="px-5 py-3 font-medium text-white">${escapeHtml(a.school_name)}</td>
+                  <td class="px-5 py-3 text-slate-300">${escapeHtml(a.email)}</td>
+                  <td class="px-5 py-3">
+                    <span class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${badgeCls}">
+                      ${escapeHtml(a.outreach_status)}
+                    </span>
+                  </td>
+                  <td class="px-5 py-3 text-slate-400 max-w-md truncate">${escapeHtml(a.reply_snippet || "—")}</td>
+                </tr>`;
+            }).join("")
+          : `<tr><td colspan="5" class="px-5 py-10 text-center text-slate-500">No replies, opt-outs, or bounces recorded yet.</td></tr>`;
       } catch (err) {
         if (!String(err.message).includes("Session expired")) {
           showToast(err.message, true);
@@ -694,33 +839,39 @@
         const data = await apiFetch("/api/activity");
         $("weekly-tbody").innerHTML = data.weekly.length
           ? data.weekly.map((w) => `
-              <tr>
-                <td class="px-4 py-2 text-slate-300">${escapeHtml(w.week_starting)}</td>
-                <td class="px-4 py-2 font-medium text-white">${escapeHtml(w.display_name)}</td>
-                <td class="px-4 py-2 text-right text-sky-300">${w.verified}</td>
-                <td class="px-4 py-2 text-right text-indigo-300">${w.email_1}</td>
-                <td class="px-4 py-2 text-right text-purple-300">${w.followup}</td>
-                <td class="px-4 py-2 text-right text-emerald-400">${w.reply}</td>
-                <td class="px-4 py-2 text-right text-amber-300">${w.opt_out}</td>
-                <td class="px-4 py-2 text-right text-rose-400">${w.bounce}</td>
+              <tr class="hover:bg-white/[0.02]">
+                <td class="px-4 py-2.5 text-slate-300 font-mono text-[11px]">${escapeHtml(w.week_starting)}</td>
+                <td class="px-4 py-2.5 font-medium text-white">${escapeHtml(w.display_name)}</td>
+                <td class="px-4 py-2.5 text-right text-sky-300">${w.verified}</td>
+                <td class="px-4 py-2.5 text-right text-indigo-300">${w.email_1}</td>
+                <td class="px-4 py-2.5 text-right text-purple-300">${w.followup}</td>
+                <td class="px-4 py-2.5 text-right text-emerald-400 font-semibold">${w.reply}</td>
+                <td class="px-4 py-2.5 text-right text-amber-300">${w.opt_out}</td>
+                <td class="px-4 py-2.5 text-right text-rose-400">${w.bounce}</td>
               </tr>`).join("")
-          : `<tr><td colspan="8" class="px-4 py-4 text-center text-slate-500">No weekly activity logged yet.</td></tr>`;
+          : `<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">No weekly activity logged yet.</td></tr>`;
 
         $("daily-tbody").innerHTML = data.daily.length
           ? data.daily.map((d) => `
-              <tr>
-                <td class="px-4 py-2 text-slate-300">${escapeHtml(d.date)}</td>
-                <td class="px-4 py-2 text-right text-sky-300">${d.verified}</td>
-                <td class="px-4 py-2 text-right text-indigo-300">${d.email_1}</td>
-                <td class="px-4 py-2 text-right text-purple-300">${d.followup}</td>
-                <td class="px-4 py-2 text-right text-emerald-400">${d.reply}</td>
-                <td class="px-4 py-2 text-right text-amber-300">${d.opt_out}</td>
-                <td class="px-4 py-2 text-right text-rose-400">${d.bounce}</td>
+              <tr class="hover:bg-white/[0.02]">
+                <td class="px-4 py-2.5 text-slate-300 font-mono text-[11px]">${escapeHtml(d.date)}</td>
+                <td class="px-4 py-2.5 text-right text-sky-300">${d.verified}</td>
+                <td class="px-4 py-2.5 text-right text-indigo-300">${d.email_1}</td>
+                <td class="px-4 py-2.5 text-right text-purple-300">${d.followup}</td>
+                <td class="px-4 py-2.5 text-right text-emerald-400 font-semibold">${d.reply}</td>
+                <td class="px-4 py-2.5 text-right text-amber-300">${d.opt_out}</td>
+                <td class="px-4 py-2.5 text-right text-rose-400">${d.bounce}</td>
               </tr>`).join("")
-          : `<tr><td colspan="7" class="px-4 py-4 text-center text-slate-500">No daily activity logged yet.</td></tr>`;
+          : `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No daily activity logged yet.</td></tr>`;
       } catch (err) {
         console.error(err);
       }
+    }
+
+    function updateDraftWordCount() {
+      const text = $("edit-draft-body").value.trim();
+      const count = text ? text.split(/\s+/).length : 0;
+      $("draft-word-count").textContent = `${count} word${count === 1 ? "" : "s"}`;
     }
 
     window.openDraftModal = (rowNum) => {
@@ -731,6 +882,7 @@
       $("draft-modal-sub").textContent = `${draft.school_name} (${draft.email})`;
       $("edit-draft-subject").value = draft.draft_subject;
       $("edit-draft-body").value = draft.draft_body;
+      updateDraftWordCount();
       $("draft-modal").showModal();
     };
 
@@ -767,14 +919,16 @@
       const data = await apiFetch("/api/admin/users");
       $("adm-tab").innerHTML = data.valid_tabs.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
       $("admin-users-tbody").innerHTML = data.users.map((u) => `
-        <tr>
-          <td class="px-3 py-2 text-white font-medium">${escapeHtml(u.username)}</td>
-          <td class="px-3 py-2 text-slate-300">${escapeHtml(u.display_name)}</td>
-          <td class="px-3 py-2 text-violet-300">${escapeHtml(u.role)}</td>
-          <td class="px-3 py-2 text-slate-300">${escapeHtml(u.assigned_tab)}</td>
-          <td class="px-3 py-2">${u.dry_run ? '<span class="text-amber-300">Dry Run</span>' : '<span class="text-emerald-300">Live</span>'}</td>
-          <td class="px-3 py-2 text-right">
-            ${u.id !== state.user.id ? `<button type="button" onclick="deleteUser(${u.id})" class="text-rose-400 hover:text-rose-300">Delete</button>` : '<span class="text-slate-600">You</span>'}
+        <tr class="hover:bg-white/[0.02]">
+          <td class="px-3.5 py-2.5 text-white font-medium">${escapeHtml(u.username)}</td>
+          <td class="px-3.5 py-2.5 text-slate-300">${escapeHtml(u.display_name)}</td>
+          <td class="px-3.5 py-2.5">
+            <span class="rounded-full border border-violet-400/25 bg-violet-400/10 px-2 py-0.5 text-[10px] font-medium text-violet-300">${escapeHtml(u.role)}</span>
+          </td>
+          <td class="px-3.5 py-2.5 text-slate-300">${escapeHtml(u.assigned_tab)}</td>
+          <td class="px-3.5 py-2.5">${u.dry_run ? '<span class="text-amber-300">Dry Run</span>' : '<span class="text-emerald-300">Live</span>'}</td>
+          <td class="px-3.5 py-2.5 text-right">
+            ${u.id !== state.user.id ? `<button type="button" onclick="deleteUser(${u.id})" class="text-rose-400 hover:text-rose-300 font-medium">Delete</button>` : '<span class="text-slate-600">You</span>'}
           </td>
         </tr>`).join("");
     }
@@ -791,9 +945,20 @@
     };
 
     // Event Listeners
+    $("toggle-login-pw").addEventListener("click", () => {
+      const inp = $("login-password");
+      inp.type = inp.type === "password" ? "text" : "password";
+    });
+
+    $("edit-draft-body").addEventListener("input", updateDraftWordCount);
+    $("drafts-search").addEventListener("input", (e) => renderDraftsTable(e.target.value));
+
     $("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       $("login-error").classList.add("hidden");
+      const btn = $("login-submit-btn");
+      btn.disabled = true;
+      btn.textContent = "Signing in...";
       try {
         const data = await apiFetch("/api/auth/login", {
           method: "POST",
@@ -811,6 +976,9 @@
       } catch (err) {
         $("login-error").textContent = err.message;
         $("login-error").classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sign In";
       }
     });
 
@@ -822,6 +990,7 @@
     $("refresh-btn").addEventListener("click", () => {
       loadDashboard();
       loadActivity();
+      showToast("Refreshed data from Google Sheets.");
     });
 
     $("dry-run-toggle-btn").addEventListener("click", async () => {
@@ -885,6 +1054,7 @@
         ["drafts", "inbox", "activity"].forEach((p) => {
           $(`panel-${p}`).classList.toggle("hidden", p !== target);
         });
+        $("drafts-search-wrap").classList.toggle("hidden", target !== "drafts");
         if (target === "activity") loadActivity();
       });
     });
@@ -1004,7 +1174,6 @@
       }
     });
 
-    // Periodic UK clock poll
     setInterval(async () => {
       if (!state.user) return;
       try {
@@ -1014,7 +1183,6 @@
       } catch (_) {}
     }, 30000);
 
-    // Boot
     (async () => {
       try {
         const me = await apiFetch("/api/me");

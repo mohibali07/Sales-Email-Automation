@@ -15,6 +15,9 @@ def main() -> int:
     parser.add_argument("--gen-secret", action="store_true", help="Print a new random APP_SECRET_KEY and exit.")
     parser.add_argument("--admin-user", default="admin", help="Admin username/email (default: admin)")
     parser.add_argument("--admin-pass", default="", help="Admin password (prompted or generated if omitted)")
+    parser.add_argument("--admin-display-name", default="Admin", help="Admin display name (default: Admin)")
+    parser.add_argument("--admin-tab", default=VALID_TABS[0], help="Admin assigned tab")
+    parser.add_argument("--admin-only", action="store_true", help="Create only the admin account (skip default intern accounts)")
     parser.add_argument("--default-pass", default="ChangeMe123!", help="Default password for seeded intern accounts")
     args = parser.parse_args()
 
@@ -32,32 +35,35 @@ def main() -> int:
         {
             "username": args.admin_user,
             "password": args.admin_pass or args.default_pass,
-            "display_name": "Admin",
+            "display_name": args.admin_display_name,
             "role": "admin",
-            "assigned_tab": VALID_TABS[0],
-        },
-        {
-            "username": "intern1",
-            "password": args.default_pass,
-            "display_name": "Intern 1",
-            "role": "intern",
-            "assigned_tab": VALID_TABS[0],
-        },
-        {
-            "username": "intern2",
-            "password": args.default_pass,
-            "display_name": "Intern 2",
-            "role": "intern",
-            "assigned_tab": VALID_TABS[1],
-        },
-        {
-            "username": "intern3",
-            "password": args.default_pass,
-            "display_name": "Intern 3",
-            "role": "intern",
-            "assigned_tab": VALID_TABS[2],
+            "assigned_tab": args.admin_tab,
         },
     ]
+    if not args.admin_only:
+        seed_accounts.extend([
+            {
+                "username": "intern1",
+                "password": args.default_pass,
+                "display_name": "Intern 1",
+                "role": "intern",
+                "assigned_tab": VALID_TABS[0],
+            },
+            {
+                "username": "intern2",
+                "password": args.default_pass,
+                "display_name": "Intern 2",
+                "role": "intern",
+                "assigned_tab": VALID_TABS[1],
+            },
+            {
+                "username": "intern3",
+                "password": args.default_pass,
+                "display_name": "Intern 3",
+                "role": "intern",
+                "assigned_tab": VALID_TABS[2],
+            },
+        ])
 
     for acc in seed_accounts:
         existing = db.get_user_by_username(acc["username"])
