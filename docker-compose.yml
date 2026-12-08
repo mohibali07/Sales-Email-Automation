@@ -1,12 +1,12 @@
 services:
-  outreach:
+  outreach-web:
     build: .
-    container_name: uk-school-outreach
+    container_name: uk-school-outreach-next
     restart: unless-stopped
     env_file:
       - .env
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - ./data:/app/data
       - ./credentials.json:/app/credentials.json:ro
