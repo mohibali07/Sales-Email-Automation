@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Eye, EyeOff, Mail } from "lucide-react";
 
@@ -11,6 +11,11 @@ export default function LoginPage() {
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const isDark = localStorage.getItem("outreach_theme") === "dark";
+    document.documentElement.classList.toggle("dark", isDark);
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -44,8 +49,8 @@ export default function LoginPage() {
             <Mail className="h-4 w-4" />
           </div>
           <div>
-            <h1 className="text-base font-semibold tracking-tight text-slate-900">UK Schools Outreach</h1>
-            <p className="text-xs text-slate-600">Techmire Solutions</p>
+            <h1 className="text-base font-semibold tracking-tight text-slate-900">Techmire Outreach</h1>
+            <p className="text-xs text-slate-600">Team Outreach Workspace</p>
           </div>
         </div>
 

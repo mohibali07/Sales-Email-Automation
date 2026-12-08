@@ -115,3 +115,112 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Dark Frosted Mode — matching Light Mode's calm studio aesthetic */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #090d14;
+  background-image:
+    radial-gradient(ellipse 85% 50% at 25% -15%, rgba(56, 82, 106, 0.52), transparent 70%),
+    radial-gradient(ellipse 75% 45% at 88% -10%, rgba(72, 98, 124, 0.40), transparent 70%),
+    linear-gradient(180deg, #1b2938 0%, #101722 26%, #0b1018 58%, #080c12 100%);
+  color: #f1f5f9;
+}
+
+html.dark .frosted-card {
+  background: rgba(18, 26, 38, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.06) inset,
+    0 14px 36px -14px rgba(0, 0, 0, 0.6);
+}
+
+html.dark .frosted-sidebar {
+  background: rgba(12, 18, 27, 0.78);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html.dark .text-slate-900 { color: #f8fafc; }
+html.dark .text-slate-800 { color: #e2e8f0; }
+html.dark .text-slate-700 { color: #cbd5e1; }
+html.dark .text-slate-600 { color: #94a3b8; }
+html.dark .text-slate-500 { color: #94a3b8; }
+html.dark .text-slate-400 { color: #64748b; }
+
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80,
+html.dark .bg-white\/75,
+html.dark .bg-white\/70,
+html.dark .bg-white\/65,
+html.dark .bg-white\/60,
+html.dark .bg-white\/55,
+html.dark .bg-white\/50,
+html.dark .bg-white\/40 {
+  background-color: rgba(30, 41, 59, 0.72);
+}
+
+html.dark .hover\:bg-white:hover,
+html.dark .hover\:bg-white\/90:hover,
+html.dark .hover\:bg-white\/85:hover,
+html.dark .hover\:bg-white\/75:hover,
+html.dark .hover\:bg-white\/70:hover,
+html.dark .hover\:bg-white\/60:hover,
+html.dark .hover\:bg-white\/55:hover,
+html.dark .hover\:bg-white\/50:hover {
+  background-color: rgba(51, 65, 85, 0.72);
+}
+
+html.dark .border-white,
+html.dark .border-white\/90,
+html.dark .border-white\/80,
+html.dark .border-white\/60,
+html.dark .border-white\/50,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/90,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/70,
+html.dark .border-slate-200\/60 {
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+html.dark .divide-slate-200\/60 > :not(:last-child) {
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+html.dark .bg-slate-900\/\[0\.045\] {
+  background-color: rgba(7, 11, 18, 0.65);
+}
+
+html.dark .bg-slate-100,
+html.dark .bg-slate-200\/80,
+html.dark .bg-slate-200\/70 {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+html.dark .bg-slate-300\/80 {
+  background-color: rgba(148, 163, 184, 0.28);
+}
+
+/* Crisp Alabaster Primary Pills in Dark Mode (mirrors #182430 in Light Mode) */
+html.dark .bg-\[\#182430\] {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+html.dark .bg-\[\#182430\]:hover,
+html.dark .hover\:bg-\[\#223344\]:hover,
+html.dark .hover\:bg-\[\#233446\]:hover {
+  background-color: #ffffff;
+}
+
+/* Keep switch thumb visible when active in dark mode */
+html.dark [role="switch"][aria-checked="true"] .bg-\[\#182430\] > span,
+html.dark [role="switch"][aria-checked="true"] > span.bg-\[\#182430\] > span {
+  background-color: #0f172a;
+}

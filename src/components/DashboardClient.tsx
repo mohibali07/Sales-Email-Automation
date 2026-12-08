@@ -20,6 +20,7 @@ import {
   LogOut,
   Mail,
   Menu,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCw,
@@ -29,6 +30,7 @@ import {
   Settings,
   Shield,
   Square,
+  Sun,
   Terminal,
   Trash2,
   UserPlus,
@@ -135,6 +137,7 @@ export default function DashboardClient({
   const [activeSection, setActiveSection] = useState<SectionId>("overview");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
 
   const [loadingDash, setLoadingDash] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -266,6 +269,19 @@ export default function DashboardClient({
       // Ignore
     }
   }, [user.role]);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("outreach_theme") === "dark";
+    setDarkMode(saved);
+    document.documentElement.classList.toggle("dark", saved);
+  }, []);
+
+  function toggleTheme() {
+    const next = !darkMode;
+    setDarkMode(next);
+    localStorage.setItem("outreach_theme", next ? "dark" : "light");
+    document.documentElement.classList.toggle("dark", next);
+  }
 
   useEffect(() => {
     void loadDashboard();
@@ -761,6 +777,15 @@ export default function DashboardClient({
           </div>
 
           <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="inline-flex items-center justify-center rounded-full bg-white/75 border border-white/90 p-2 text-slate-700 shadow-xs hover:bg-white transition"
+              title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            >
+              {darkMode ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5" />}
+            </button>
+
             <button
               type="button"
               disabled={refreshing}
@@ -1798,7 +1823,7 @@ export default function DashboardClient({
                   {
                     step: "Step 3",
                     title: "Review & Send Email 1",
-                    desc: "Open Leads & Drafts to read or edit any email. When ready, switch Dry Run Mode to Live SMTP and click Send Email 1 during UK school hours.",
+                    desc: "Open Leads & Drafts to read or edit any email. When ready, switch Dry Run Mode to Live SMTP and click Send Email 1 during configured working hours.",
                     tip: "Emails are spaced 3–5 minutes apart automatically for deliverability.",
                   },
                   {

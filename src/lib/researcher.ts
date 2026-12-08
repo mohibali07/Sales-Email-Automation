@@ -286,7 +286,7 @@ export async function researchAndDraftLead(params: {
       throw new Error("No Gemini or Groq API key configured (add one in My Settings or .env).");
     }
 
-    const systemPrompt = `You analyse a UK school's live website scrape for Techmire Solutions.
+    const systemPrompt = `You analyse a school's live website scrape for Techmire Solutions.
 Return JSON ONLY with keys:
 - "recommended_offer": one of "Website", "Gradewise AI", "IMS"
 - "site_observation": ONE specific, true plain-English clause (10-25 words) completing:
@@ -341,7 +341,7 @@ Excerpt: ${scrape.textExcerpt.slice(0, 1200)}`;
     "",
     `I was looking at ${params.lead.schoolName.trim()}'s website and noticed ${observation}.`,
     "",
-    "We help UK schools simplify parent-facing websites, mobile admissions, and accessibility compliance. Happy to put together a free 1-page website health check with practical fixes you can share with your team—would you like me to send that over?",
+    "We help schools simplify parent-facing websites, mobile admissions, and accessibility compliance. Happy to put together a free 1-page website health check with practical fixes you can share with your team—would you like me to send that over?",
     "",
     cleanSender,
     "Techmire Solutions | techmiresolutions.com",

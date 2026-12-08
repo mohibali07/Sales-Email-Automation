@@ -15,8 +15,8 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Techmire Outreach — UK Schools",
-  description: "Multi-user UK Schools cold email outreach automation platform",
+  title: "Techmire Outreach",
+  description: "Multi-user cold email outreach automation platform",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
