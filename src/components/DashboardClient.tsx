@@ -19,6 +19,7 @@ import {
   LayoutDashboard,
   LogOut,
   Mail,
+  Menu,
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCw,
@@ -133,6 +134,7 @@ export default function DashboardClient({
   const [user, setUser] = useState<PublicUser>(initialUser);
   const [activeSection, setActiveSection] = useState<SectionId>("overview");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [loadingDash, setLoadingDash] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -159,9 +161,11 @@ export default function DashboardClient({
   const [forceHours, setForceHours] = useState(false);
   const logEndRef = useRef<HTMLDivElement | null>(null);
 
-  // Drafts filter & slide-over editor
+  // Drafts & Inbox filters + slide-over editor
   const [draftSearch, setDraftSearch] = useState("");
   const [offerFilter, setOfferFilter] = useState("ALL");
+  const [inboxFilter, setInboxFilter] = useState("ALL");
+  const [inboxSearch, setInboxSearch] = useState("");
   const draftSearchRef = useRef<HTMLInputElement | null>(null);
   const [editingDraft, setEditingDraft] = useState<DraftItem | null>(null);
   const [editSubject, setEditSubject] = useState("");
@@ -535,6 +539,19 @@ export default function DashboardClient({
     });
   }, [drafts, draftSearch, offerFilter]);
 
+  const filteredInbox = useMemo(() => {
+    const q = inboxSearch.trim().toLowerCase();
+    return inboxItems.filter((item) => {
+      const matchesStatus = inboxFilter === "ALL" || item.outreach_status === inboxFilter;
+      const matchesQuery =
+        !q ||
+        item.school_name.toLowerCase().includes(q) ||
+        item.email.toLowerCase().includes(q) ||
+        item.reply_snippet.toLowerCase().includes(q);
+      return matchesStatus && matchesQuery;
+    });
+  }, [inboxItems, inboxFilter, inboxSearch]);
+
   const editingIndex = useMemo(() => {
     if (!editingDraft) return -1;
     return filteredDrafts.findIndex((d) => d.row_number === editingDraft.row_number);
@@ -596,11 +613,21 @@ export default function DashboardClient({
         </div>
       )}
 
+      {/* Mobile Sidebar Drawer Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-slate-900/25 backdrop-blur-xs md:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
       {/* Frosted Left Sidebar */}
       <aside
         className={`${
           sidebarCollapsed ? "w-[68px]" : "w-60"
-        } shrink-0 frosted-sidebar flex flex-col transition-all duration-200`}
+        } ${
+          mobileMenuOpen ? "fixed inset-y-0 left-0 z-40 flex" : "hidden md:flex"
+        } shrink-0 frosted-sidebar flex-col transition-all duration-200`}
       >
         <div className="h-16 flex items-center justify-between px-4">
           {!sidebarCollapsed && (
@@ -660,8 +687,11 @@ export default function DashboardClient({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveSection(item.id)}
-                className={`outline-none focus:outline-none w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-medium transition ${
+                onClick={() => {
+                  setActiveSection(item.id);
+                  setMobileMenuOpen(false);
+                }}
+                className={`outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/50 w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-medium transition ${
                   active
                     ? "bg-white/90 text-slate-900 shadow-xs"
                     : "text-slate-600 hover:bg-white/55 hover:text-slate-900"
@@ -709,8 +739,16 @@ export default function DashboardClient({
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Frosted Top Bar */}
-        <header className="h-16 sticky top-0 z-20 px-6 flex items-center justify-between gap-4 backdrop-blur-md">
-          <div className="flex items-center gap-3 text-xs">
+        <header className="h-16 sticky top-0 z-20 px-4 sm:px-6 flex items-center justify-between gap-4 backdrop-blur-md">
+          <div className="flex items-center gap-2.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="md:hidden rounded-full bg-white/75 border border-white/90 p-2 text-slate-700 shadow-xs"
+              title="Open menu"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
             <div className="inline-flex items-center gap-2 rounded-full bg-white/75 border border-white/90 px-3.5 py-1.5 text-slate-700 shadow-xs tabular-nums">
               <span className={`h-2 w-2 rounded-full ${clock?.withinHours ? "bg-emerald-500" : "bg-amber-500"}`} />
               <Clock className="h-3.5 w-3.5 text-slate-500" />
@@ -774,7 +812,7 @@ export default function DashboardClient({
                     <button
                       type="button"
                       onClick={() => setActiveSection("drafts")}
-                      className="text-left frosted-card rounded-2xl p-5 transition hover:bg-white/85"
+                      className="text-left frosted-card rounded-2xl p-5 transition-all duration-150 hover:bg-white/90 hover:-translate-y-0.5 hover:shadow-lg"
                     >
                       <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                         <span>Ready Drafts</span>
@@ -817,7 +855,7 @@ export default function DashboardClient({
                     <button
                       type="button"
                       onClick={() => setActiveSection("inbox")}
-                      className="text-left frosted-card rounded-2xl p-5 transition hover:bg-white/85"
+                      className="text-left frosted-card rounded-2xl p-5 transition-all duration-150 hover:bg-white/90 hover:-translate-y-0.5 hover:shadow-lg"
                     >
                       <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                         <span>Replies</span>
@@ -1176,12 +1214,34 @@ export default function DashboardClient({
 
           {/* REPLIES & INBOX SECTION */}
           {activeSection === "inbox" && (
-            <section className="frosted-card rounded-3xl overflow-hidden">
-              <div className="p-5 border-b border-slate-200/70 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-slate-900">
-                  Replies, Opt-Outs &amp; Bounces ({inboxItems.length})
-                </h2>
-                <span className="text-xs text-slate-500">{user.assigned_tab}</span>
+            <section className="frosted-card rounded-3xl overflow-hidden animate-fade-up">
+              <div className="p-5 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {["ALL", "Replied", "Opt-Out", "Bounced"].map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setInboxFilter(st)}
+                      className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                        inboxFilter === st
+                          ? "bg-[#182430] text-white"
+                          : "bg-white/60 text-slate-600 hover:bg-white"
+                      }`}
+                    >
+                      {st === "ALL" ? `All (${inboxItems.length})` : st}
+                    </button>
+                  ))}
+                </div>
+                <div className="relative">
+                  <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3.5 top-2.5" />
+                  <input
+                    type="search"
+                    value={inboxSearch}
+                    onChange={(e) => setInboxSearch(e.target.value)}
+                    placeholder="Search replies or emails..."
+                    className="w-60 rounded-full border border-slate-200/90 bg-white/80 pl-9 pr-4 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none"
+                  />
+                </div>
               </div>
               <div className="overflow-x-auto scroller max-h-[68vh]">
                 <table className="w-full text-left text-xs">
@@ -1195,14 +1255,14 @@ export default function DashboardClient({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200/60">
-                    {inboxItems.length === 0 ? (
+                    {filteredInbox.length === 0 ? (
                       <tr>
                         <td colSpan={5} className="px-5 py-12 text-center text-slate-500">
-                          No replies, opt-outs, or bounces recorded yet.
+                          No matching replies, opt-outs, or bounces.
                         </td>
                       </tr>
                     ) : (
-                      inboxItems.map((item) => (
+                      filteredInbox.map((item) => (
                         <tr key={item.row_number} className="hover:bg-white/50">
                           <td className="px-5 py-3.5 font-mono text-[11px] text-slate-400">#{item.row_number}</td>
                           <td className="px-5 py-3.5 font-medium text-slate-900">{item.school_name}</td>
