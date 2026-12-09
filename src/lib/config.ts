@@ -53,7 +53,7 @@ export function getAppConfig(): AppConfig {
     spreadsheetId: (process.env.SPREADSHEET_ID || "").trim(),
     googleCredentialsPath,
     geminiApiKey: (process.env.GEMINI_API_KEY || "").trim(),
-    geminiModel: (process.env.GEMINI_MODEL || "gemini-2.5-flash").trim(),
+    geminiModel: (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim(),
     groqApiKey: (process.env.GROQ_API_KEY || "").trim(),
     groqModel: (process.env.GROQ_MODEL || "llama-3.3-70b-versatile").trim(),
     timezone: (process.env.TIMEZONE || "Europe/London").trim(),
